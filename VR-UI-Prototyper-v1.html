@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VR/PC UI Prototyper — Secure Local</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<style>
+  :root{
+    --bg-deepest:#1b1b1d; --bg-canvas:#2a2a2c; --panel:#252528; --panel-2:#2e2e31;
+    --border:#3a3a3e; --border-2:#46464b; --text:#e8e8ea; --muted:#9a9aa1; --muted-2:#6f6f76;
+    --accent:#0d99ff; --accent-soft:rgba(13,153,255,.16); --danger:#f0506e; --ok:#3ecf8e;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{background:var(--bg-deepest);color:var(--text);font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px;overflow:hidden;-webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--accent-soft);}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#4a4a4f;border-radius:6px;border:2px solid var(--panel);}
+  ::-webkit-scrollbar-track{background:transparent;}
+  .panel{background:var(--panel);}
+  .hairline{border-color:var(--border);}
+  .ico-btn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;color:var(--muted);transition:.12s;cursor:pointer;}
+  .ico-btn:hover{background:var(--panel-2);color:var(--text);}
+  .ico-btn.active{background:var(--accent-soft);color:var(--accent);}
+  .field{background:#1f1f22;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 8px;width:100%;outline:none;font-size:12px;transition:border-color .12s;}
+  .field:focus{border-color:var(--accent);}
+  .lbl{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-2);font-weight:600;}
+  .seg{display:flex;background:#1f1f22;border:1px solid var(--border);border-radius:7px;padding:3px;gap:3px;}
+  .seg button{flex:1;border-radius:5px;padding:6px 4px;font-size:11.5px;color:var(--muted);transition:.12s;cursor:pointer;font-weight:500;}
+  .seg button.on{background:var(--accent);color:#fff;}
+  .list-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;transition:.1s;border:1px solid transparent;}
+  .list-row:hover{background:var(--panel-2);}
+  .list-row.sel{background:var(--accent-soft);border-color:rgba(13,153,255,.4);}
+  .thumb{width:42px;height:24px;border-radius:4px;background:#161618 center/cover no-repeat;border:1px solid var(--border);flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:9px;}
+  .hotspot{position:absolute;border:1.5px solid var(--accent);background:var(--accent-soft);cursor:move;}
+  .hotspot.sel{border-color:#fff;box-shadow:0 0 0 1.5px var(--accent);}
+  .hs-tag{position:absolute;top:-19px;left:0;background:var(--accent);color:#fff;font-size:10px;padding:1px 6px;border-radius:4px;white-space:nowrap;display:flex;align-items:center;gap:4px;pointer-events:none;}
+  .hs-handle{position:absolute;width:9px;height:9px;background:#fff;border:1.5px solid var(--accent);border-radius:2px;z-index:2;}
+  .toolbar-btn{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:7px;font-weight:600;font-size:12.5px;cursor:pointer;transition:.12s;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#2aa6ff;}
+  .btn-ghost{background:var(--panel-2);color:var(--text);}
+  .btn-ghost:hover{background:#3a3a3e;}
+  .add-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:7px;border:1px dashed var(--border-2);border-radius:7px;color:var(--muted);font-size:12px;cursor:pointer;transition:.12s;font-weight:500;}
+  .add-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  #dropOverlay{position:absolute;inset:0;background:rgba(13,153,255,.1);border:2px dashed var(--accent);border-radius:12px;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none;color:var(--accent);font-weight:600;font-size:16px;}
+  .play-hotspot{position:absolute;cursor:pointer;border-radius:2px;transition:background .1s;}
+  .play-hotspot:hover{background:rgba(13,153,255,.18);outline:1px solid rgba(13,153,255,.5);}
+  .badge{font-size:9.5px;padding:1px 6px;border-radius:20px;font-weight:600;letter-spacing:.04em;}
+  .fade-in{animation:fadeIn .18s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-6px) scale(.985);}to{opacity:1;transform:none;}}
+  .empty-canvas{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted-2);gap:10px;pointer-events:none;}
+</style>
+</head>
+<body>
+<div class="flex flex-col h-full">
+
+  <!-- ===== TOP TOOLBAR ===== -->
+  <header class="flex items-center justify-between px-3 h-12 panel border-b hairline flex-none" style="z-index:30">
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 pr-3 mr-1 border-r hairline" style="height:24px">
+        <div class="w-6 h-6 rounded-md flex items-center justify-center" style="background:linear-gradient(135deg,#0d99ff,#7b61ff)"><i class="fa-solid fa-vr-cardboard text-white text-[11px]"></i></div>
+        <div class="leading-none">
+          <div class="font-bold text-[13px] tracking-tight">UI Flow Studio</div>
+          <div class="text-[9px]" style="color:var(--muted-2)">Local &middot; PC / VR Prototyper</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <div class="ico-btn active" id="toolSelect" title="선택 (V)"><i class="fa-solid fa-arrow-pointer text-[12px]"></i></div>
+        <div class="ico-btn" id="toolHotspot" title="핫스팟 그리기 (H)"><i class="fa-regular fa-square-dashed text-[12px]"></i></div>
+      </div>
+      <div class="flex items-center gap-1.5 px-1.5 rounded-lg" style="background:#1f1f22;height:30px">
+        <div class="ico-btn !w-6 !h-6" id="zoomOut" title="축소"><i class="fa-solid fa-minus text-[10px]"></i></div>
+        <div id="zoomLabel" class="text-[11px] tabular-nums text-center select-none" style="width:42px;color:var(--muted)">100%</div>
+        <div class="ico-btn !w-6 !h-6" id="zoomIn" title="확대"><i class="fa-solid fa-plus text-[10px]"></i></div>
+        <div class="ico-btn !w-6 !h-6" id="zoomFit" title="화면 맞춤"><i class="fa-solid fa-expand text-[10px]"></i></div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="text-[10px] px-2 py-1 rounded-md flex items-center gap-1.5" style="background:rgba(62,207,142,.12);color:var(--ok)">
+        <i class="fa-solid fa-shield-halved text-[10px]"></i> 외부전송 없음 · 로컬 메모리
+      </div>
+      <div class="toolbar-btn btn-ghost" id="exportBtn" title="현재 씬 PNG 다운로드"><i class="fa-solid fa-camera"></i>PNG</div>
+      <div class="toolbar-btn btn-primary" id="playBtn"><i class="fa-solid fa-play text-[11px]"></i>Play</div>
+    </div>
+  </header>
+
+  <!-- ===== BODY: 3 columns ===== -->
+  <div class="flex flex-1 min-h-0">
+
+    <!-- LEFT PANEL -->
+    <aside class="w-60 panel border-r hairline flex flex-col flex-none">
+      <div class="flex items-center justify-between px-3 pt-3 pb-2">
+        <span class="lbl"><i class="fa-solid fa-desktop mr-1.5"></i>Scenes</span>
+        <span class="text-[10px]" style="color:var(--muted-2)" id="sceneCount">0</span>
+      </div>
+      <div id="sceneList" class="px-2 flex flex-col gap-1 overflow-y-auto" style="max-height:42%"></div>
+      <div class="px-2 pt-2"><div class="add-btn" id="addScene"><i class="fa-solid fa-plus text-[11px]"></i>씬 추가</div></div>
+
+      <div class="mx-3 my-3 border-t hairline"></div>
+
+      <div class="flex items-center justify-between px-3 pb-2">
+        <span class="lbl"><i class="fa-solid fa-window-restore mr-1.5"></i>Popups</span>
+        <span class="text-[10px]" style="color:var(--muted-2)" id="popupCount">0</span>
+      </div>
+      <div id="popupList" class="px-2 flex flex-col gap-1 overflow-y-auto flex-1"></div>
+      <div class="px-2 py-2"><div class="add-btn" id="addPopup"><i class="fa-solid fa-plus text-[11px]"></i>팝업 추가</div></div>
+    </aside>
+
+    <!-- CENTER CANVAS -->
+    <main class="flex-1 relative min-w-0" style="background:var(--bg-canvas)">
+      <div id="canvasWrap" class="absolute inset-0 overflow-hidden" style="cursor:default">
+        <div id="viewport" style="position:absolute;left:0;top:0;transform-origin:0 0;">
+          <!-- stage injected -->
+        </div>
+      </div>
+      <div id="dropOverlay"><div><i class="fa-solid fa-image mr-2"></i>배경 이미지를 여기에 놓으세요</div></div>
+      <!-- floating editing-target chip -->
+      <div class="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-lg pointer-events-none" style="background:rgba(20,20,22,.8);backdrop-filter:blur(6px);border:1px solid var(--border)">
+        <span id="targetTypeBadge" class="badge" style="background:var(--accent-soft);color:var(--accent)">SCENE</span>
+        <span id="targetName" class="text-[12px] font-semibold">—</span>
+      </div>
+      <div class="absolute bottom-3 left-3 text-[10.5px] px-2.5 py-1.5 rounded-md pointer-events-none" style="background:rgba(20,20,22,.7);color:var(--muted)">
+        <i class="fa-solid fa-arrows-up-down-left-right mr-1"></i>Space+드래그 이동 · 휠 확대/이동 · 핫스팟툴로 영역 드래그
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="w-72 panel border-l hairline flex flex-col flex-none overflow-y-auto">
+      <div id="rightPanel"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ===== PLAY MODE ===== -->
+<div id="playRoot" class="fixed inset-0 z-50 hidden" style="background:#0a0a0b">
+  <div id="playStageWrap" class="absolute inset-0 flex items-center justify-center"></div>
+  <div class="absolute top-4 right-4 flex items-center gap-2 z-[60]">
+    <div class="px-3 py-1.5 rounded-lg text-[11px] flex items-center gap-2" style="background:rgba(255,255,255,.08);color:#cfcfd4"><i class="fa-solid fa-circle text-[8px]" style="color:var(--danger)"></i> 시뮬레이션 실행 중</div>
+    <button id="playHome" class="toolbar-btn btn-ghost"><i class="fa-solid fa-house text-[11px]"></i>처음으로</button>
+    <button id="playExit" class="toolbar-btn" style="background:var(--danger);color:#fff"><i class="fa-solid fa-stop text-[11px]"></i>종료 (Esc)</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" class="hidden" />
+
+<script>
+/* ============================================================
+   Secure Local PC/VR UI Prototyper  —  vanilla JS, no network state
+   All images held as in-memory Blob URLs only.
+   ============================================================ */
+const STAGE_W = 1920, STAGE_H = 1080;
+let uid = 1; const nid = p => p + (uid++);
+
+const state = {
+  scenes: [],
+  popups: [],
+  editTarget: null,          // {type:'scene'|'popup', id}
+  selectedHotspot: null,     // hotspot id
+  tool: 'select',            // 'select' | 'hotspot'
+  zoom: 1, panX: 0, panY: 0,
+};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const byId = (arr,id) => arr.find(x => x.id === id);
+function curTarget(){
+  if(!state.editTarget) return null;
+  const arr = state.editTarget.type==='scene'?state.scenes:state.popups;
+  return byId(arr, state.editTarget.id);
+}
+function targetSize(t){ return t.type==='popup' ? {w:t.w, h:t.h} : {w:STAGE_W, h:STAGE_H}; }
+function allTargets(){ return [...state.scenes.map(s=>({...s,type:'scene'})), ...state.popups.map(p=>({...p,type:'popup'}))]; }
+
+/* ---------- seed ---------- */
+function seed(){
+  const s1 = makeScene('메인 대시보드'); 
+  const s2 = makeScene('보안 설정');
+  const p1 = makePopup('경고 팝업');
+  state.editTarget = {type:'scene', id:s1.id};
+}
+function makeScene(name){
+  const s = {id:nid('sc'), name:name||('Scene '+(state.scenes.length+1)), bg:null, hotspots:[]};
+  state.scenes.push(s); return s;
+}
+function makePopup(name){
+  const p = {id:nid('pp'), name:name||('Popup '+(state.popups.length+1)), bg:null, hotspots:[], w:960, h:600};
+  state.popups.push(p); return p;
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render(){ renderLists(); renderStage(); renderRight(); updateTargetChip(); }
+
+function updateTargetChip(){
+  const t = curTarget();
+  $('#targetTypeBadge').textContent = state.editTarget?.type==='popup' ? 'POPUP' : 'SCENE';
+  $('#targetTypeBadge').style.background = state.editTarget?.type==='popup' ? 'rgba(123,97,255,.18)' : 'var(--accent-soft)';
+  $('#targetTypeBadge').style.color = state.editTarget?.type==='popup' ? '#a48dff' : 'var(--accent)';
+  $('#targetName').textContent = t? t.name : '—';
+}
+
+function renderLists(){
+  $('#sceneCount').textContent = state.scenes.length;
+  $('#popupCount').textContent = state.popups.length;
+  $('#sceneList').innerHTML = state.scenes.map((s,i)=>listRow(s,'scene',i)).join('');
+  $('#popupList').innerHTML = state.popups.map((p,i)=>listRow(p,'popup',i)).join('');
+}
+function listRow(item, type, i){
+  const sel = state.editTarget && state.editTarget.type===type && state.editTarget.id===item.id;
+  const thumb = item.bg ? `style="background-image:url('${item.bg}')"` : '';
+  const ico = item.bg ? '' : `<i class="fa-solid fa-${type==='popup'?'window-restore':'image'}"></i>`;
+  const start = (type==='scene' && i===0) ? `<span class="badge ml-1" style="background:rgba(62,207,142,.15);color:var(--ok)">시작</span>` : '';
+  return `<div class="list-row ${sel?'sel':''}" data-type="${type}" data-id="${item.id}">
+    <div class="thumb" ${thumb}>${ico}</div>
+    <div class="flex-1 min-w-0">
+      <div class="truncate text-[12px] font-medium flex items-center">${item.name}${start}</div>
+      <div class="text-[9.5px]" style="color:var(--muted-2)">${item.hotspots.length} hotspot${item.hotspots.length!==1?'s':''}</div>
+    </div>
+    <div class="ico-btn !w-6 !h-6 del-btn" data-type="${type}" data-id="${item.id}" title="삭제"><i class="fa-solid fa-trash-can text-[10px]"></i></div>
+  </div>`;
+}
+
+function renderStage(){
+  const t = curTarget();
+  const vp = $('#viewport');
+  if(!t){ vp.innerHTML=''; return; }
+  const sz = state.editTarget.type==='popup' ? {w:t.w,h:t.h} : {w:STAGE_W,h:STAGE_H};
+  const isPopup = state.editTarget.type==='popup';
+  const bg = t.bg
+    ? `<img src="${t.bg}" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;"/>`
+    : `<div class="empty-canvas"><i class="fa-regular fa-image" style="font-size:38px"></i><div style="font-size:14px">배경 이미지를 드래그&드롭 하세요</div><div style="font-size:11px;color:var(--muted-2)">또는 클릭하여 파일 선택 · PNG / JPG / SVG</div></div>`;
+
+  vp.innerHTML = `
+    <div id="stage" style="position:relative;width:${sz.w}px;height:${sz.h}px;background:${isPopup?'#16161a':'#0e0e10'};
+        box-shadow:0 0 0 ${isPopup?'9999px rgba(0,0,0,.45)':'1px var(--border)'},0 24px 60px rgba(0,0,0,.5);
+        ${isPopup?'border-radius:10px;overflow:hidden;':''}">
+      ${bg}
+      ${t.hotspots.map(h=>hotspotEl(h)).join('')}
+    </div>`;
+  applyTransform();
+  wireStage();
+}
+
+function hotspotEl(h){
+  const sel = h.id===state.selectedHotspot;
+  const tgt = h.targetId ? allTargets().find(x=>x.id===h.targetId) : null;
+  const aico = h.action==='popup' ? 'fa-window-restore' : 'fa-arrow-right-to-bracket';
+  const tag = tgt ? `<div class="hs-tag"><i class="fa-solid ${aico} text-[8px]"></i>${tgt.name}</div>` : `<div class="hs-tag" style="background:var(--danger)"><i class="fa-solid fa-link-slash text-[8px]"></i>미연결</div>`;
+  const handles = sel ? ['nw','n','ne','e','se','s','sw','w'].map(d=>`<div class="hs-handle" data-dir="${d}" style="${handlePos(d)}"></div>`).join('') : '';
+  return `<div class="hotspot ${sel?'sel':''}" data-hs="${h.id}" style="left:${h.x}px;top:${h.y}px;width:${h.w}px;height:${h.h}px;">
+    ${tag}${handles}</div>`;
+}
+function handlePos(d){
+  const m='-5px'; const map={
+    nw:`left:${m};top:${m};cursor:nwse-resize`, n:`left:50%;top:${m};transform:translateX(-50%);cursor:ns-resize`,
+    ne:`right:${m};top:${m};cursor:nesw-resize`, e:`right:${m};top:50%;transform:translateY(-50%);cursor:ew-resize`,
+    se:`right:${m};bottom:${m};cursor:nwse-resize`, s:`left:50%;bottom:${m};transform:translateX(-50%);cursor:ns-resize`,
+    sw:`left:${m};bottom:${m};cursor:nesw-resize`, w:`left:${m};top:50%;transform:translateY(-50%);cursor:ew-resize`};
+  return map[d];
+}
+
+/* ---------- RIGHT PANEL ---------- */
+function renderRight(){
+  const t = curTarget();
+  const wrap = $('#rightPanel');
+  if(!t){ wrap.innerHTML = `<div class="p-4 text-[12px]" style="color:var(--muted-2)">씬을 선택하세요.</div>`; return; }
+  const hs = state.selectedHotspot ? byId(t.hotspots, state.selectedHotspot) : null;
+
+  if(hs){ wrap.innerHTML = hotspotPanel(hs); wireHotspotPanel(hs); return; }
+  wrap.innerHTML = targetPanel(t);
+  wireTargetPanel(t);
+}
+
+function targetPanel(t){
+  const isPopup = state.editTarget.type==='popup';
+  return `
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">${isPopup?'Popup':'Scene'} Properties</div>
+    <input class="field" id="pName" value="${escapeAttr(t.name)}" placeholder="이름" />
+  </div>
+  <div class="p-3.5 border-b hairline flex flex-col gap-2.5">
+    <div class="lbl">Background</div>
+    <div class="rounded-lg overflow-hidden border hairline" style="aspect-ratio:${isPopup?(t.w+'/'+t.h):'16/9'};background:#161618 center/cover no-repeat;${t.bg?`background-image:url('${t.bg}')`:''}">
+      ${t.bg?'':`<div class="w-full h-full flex flex-col items-center justify-center gap-1.5" style="color:var(--muted-2)"><i class="fa-regular fa-image text-2xl"></i><span class="text-[11px]">이미지 없음</span></div>`}
+    </div>
+    <div class="flex gap-2">
+      <button class="btn-ghost toolbar-btn flex-1 justify-center" id="pBrowse"><i class="fa-solid fa-folder-open text-[11px]"></i>${t.bg?'교체':'불러오기'}</button>
+      ${t.bg?`<button class="btn-ghost toolbar-btn justify-center" id="pClearBg" style="color:var(--danger)"><i class="fa-solid fa-trash-can text-[11px]"></i></button>`:''}
+    </div>
+  </div>
+  ${isPopup?`<div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">Popup Size (px)</div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">Width</div><input class="field" id="pW" type="number" value="${t.w}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">Height</div><input class="field" id="pH" type="number" value="${t.h}"/></div>
+    </div></div>`:''}
+  <div class="p-3.5">
+    <div class="lbl mb-2">Hotspots (${t.hotspots.length})</div>
+    ${t.hotspots.length===0?`<div class="text-[11.5px] leading-relaxed" style="color:var(--muted-2)">상단 <i class="fa-regular fa-square-dashed"></i> 핫스팟 툴을 선택한 뒤 화면 위에서 드래그하여 인터랙션 영역을 만드세요.</div>`:
+    `<div class="flex flex-col gap-1">${t.hotspots.map(h=>{
+      const tgt = h.targetId?allTargets().find(x=>x.id===h.targetId):null;
+      return `<div class="list-row hs-jump" data-hs="${h.id}"><i class="fa-solid ${h.action==='popup'?'fa-window-restore':'fa-arrow-right-to-bracket'} text-[11px]" style="color:var(--accent)"></i><span class="flex-1 truncate text-[12px]">${tgt?tgt.name:'<span style=\"color:var(--danger)\">미연결</span>'}</span></div>`;
+    }).join('')}</div>`}
+  </div>`;
+}
+
+function hotspotPanel(hs){
+  const isScene = state.editTarget.type==='scene';
+  const sceneOpts = state.scenes.map(s=>`<option value="${s.id}" ${hs.action==='scene'&&hs.targetId===s.id?'selected':''}>${escapeAttr(s.name)}</option>`).join('');
+  const popupOpts = state.popups.map(p=>`<option value="${p.id}" ${hs.action==='popup'&&hs.targetId===p.id?'selected':''}>${escapeAttr(p.name)}</option>`).join('');
+  const tgtOpts = hs.action==='popup'?popupOpts:sceneOpts;
+  return `
+  <div class="p-3.5 border-b hairline flex items-center justify-between">
+    <div class="flex items-center gap-2"><i class="fa-regular fa-square-dashed" style="color:var(--accent)"></i><span class="font-semibold text-[13px]">Hotspot</span></div>
+    <button class="ico-btn" id="hsBack" title="뒤로"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">Geometry (px)</div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">X</div><input class="field hs-geo" data-k="x" type="number" value="${Math.round(hs.x)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">Y</div><input class="field hs-geo" data-k="y" type="number" value="${Math.round(hs.y)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">W</div><input class="field hs-geo" data-k="w" type="number" value="${Math.round(hs.w)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">H</div><input class="field hs-geo" data-k="h" type="number" value="${Math.round(hs.h)}"/></div>
+    </div>
+  </div>
+  <div class="p-3.5 border-b hairline flex flex-col gap-3">
+    <div>
+      <div class="lbl mb-2">Trigger</div>
+      <div class="seg"><button class="on" disabled><i class="fa-solid fa-arrow-pointer mr-1.5 text-[10px]"></i>On Click</button></div>
+    </div>
+    <div>
+      <div class="lbl mb-2">Action</div>
+      <div class="seg" id="actSeg">
+        <button class="${hs.action!=='popup'?'on':''}" data-act="scene"><i class="fa-solid fa-arrow-right-to-bracket mr-1.5 text-[10px]"></i>Go to Scene</button>
+        <button class="${hs.action==='popup'?'on':''}" data-act="popup"><i class="fa-solid fa-window-restore mr-1.5 text-[10px]"></i>Open Popup</button>
+      </div>
+    </div>
+    <div>
+      <div class="lbl mb-2">Target</div>
+      <select class="field" id="hsTarget">
+        <option value="">— 선택 —</option>
+        ${tgtOpts}
+      </select>
+      ${(hs.action==='popup'&&state.popups.length===0)?`<div class="text-[10.5px] mt-1.5" style="color:var(--danger)">팝업이 없습니다. 좌측에서 팝업을 추가하세요.</div>`:''}
+    </div>
+  </div>
+  <div class="p-3.5">
+    <button class="add-btn" id="hsDel" style="border-color:rgba(240,80,110,.4);color:var(--danger)"><i class="fa-solid fa-trash-can text-[11px]"></i>핫스팟 삭제</button>
+  </div>`;
+}
+
+function escapeAttr(s){return (s||'').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+
+/* ============================================================
+   WIRING — panels
+   ============================================================ */
+function wireTargetPanel(t){
+  const n=$('#pName'); if(n) n.oninput=e=>{t.name=e.target.value; renderLists(); updateTargetChip(); renderStage();};
+  const b=$('#pBrowse'); if(b) b.onclick=()=>openFile(t);
+  const c=$('#pClearBg'); if(c) c.onclick=()=>{ if(t.bg) URL.revokeObjectURL(t.bg); t.bg=null; render();};
+  const w=$('#pW'); if(w) w.onchange=e=>{t.w=clamp(+e.target.value||100,200,3840); render();};
+  const h=$('#pH'); if(h) h.onchange=e=>{t.h=clamp(+e.target.value||100,150,2160); render();};
+  document.querySelectorAll('.hs-jump').forEach(el=>el.onclick=()=>{state.selectedHotspot=el.dataset.hs; render();});
+}
+function wireHotspotPanel(hs){
+  const t=curTarget();
+  $('#hsBack').onclick=()=>{state.selectedHotspot=null; render();};
+  $('#hsDel').onclick=()=>{ t.hotspots=t.hotspots.filter(x=>x.id!==hs.id); state.selectedHotspot=null; render();};
+  document.querySelectorAll('#actSeg button').forEach(btn=>btn.onclick=()=>{
+    hs.action=btn.dataset.act; hs.targetId=null; render();
+  });
+  $('#hsTarget').onchange=e=>{ hs.targetId=e.target.value||null; render();};
+  document.querySelectorAll('.hs-geo').forEach(inp=>inp.oninput=e=>{
+    const k=inp.dataset.k; const sz=targetSize({...t,type:state.editTarget.type});
+    let v=+e.target.value||0;
+    hs[k]= k==='w'?clamp(v,8,sz.w): k==='h'?clamp(v,8,sz.h): k==='x'?clamp(v,0,sz.w-hs.w):clamp(v,0,sz.h-hs.h);
+    renderStage();
+  });
+}
+
+function openFile(target){ window.__pendingTarget = target; $('#fileInput').value=''; $('#fileInput').click(); }
+$('#fileInput').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const t = window.__pendingTarget || curTarget(); if(!t) return;
+  if(t.bg) URL.revokeObjectURL(t.bg);
+  t.bg = URL.createObjectURL(f);
+  window.__pendingTarget=null; render();
+};
+
+/* ============================================================
+   WIRING — lists / toolbar
+   ============================================================ */
+$('#sceneList').onclick = $('#popupList').onclick = e=>{
+  const del=e.target.closest('.del-btn');
+  if(del){ deleteTarget(del.dataset.type, del.dataset.id); return; }
+  const row=e.target.closest('.list-row');
+  if(row){ state.editTarget={type:row.dataset.type,id:row.dataset.id}; state.selectedHotspot=null; resetView(); render(); }
+};
+function deleteTarget(type,id){
+  const arr = type==='scene'?state.scenes:state.popups;
+  const item=byId(arr,id); if(item && item.bg) URL.revokeObjectURL(item.bg);
+  // remove hotspots pointing here
+  [...state.scenes,...state.popups].forEach(t=>t.hotspots.forEach(h=>{if(h.targetId===id)h.targetId=null;}));
+  const idx=arr.findIndex(x=>x.id===id); arr.splice(idx,1);
+  if(state.editTarget && state.editTarget.id===id){
+    state.editTarget = state.scenes[0]?{type:'scene',id:state.scenes[0].id}:(state.popups[0]?{type:'popup',id:state.popups[0].id}:null);
+    state.selectedHotspot=null;
+  }
+  render();
+}
+$('#addScene').onclick=()=>{const s=makeScene(); state.editTarget={type:'scene',id:s.id}; state.selectedHotspot=null; resetView(); render();};
+$('#addPopup').onclick=()=>{const p=makePopup(); state.editTarget={type:'popup',id:p.id}; state.selectedHotspot=null; resetView(); render();};
+
+$('#toolSelect').onclick=()=>setTool('select');
+$('#toolHotspot').onclick=()=>setTool('hotspot');
+function setTool(t){state.tool=t; $('#toolSelect').classList.toggle('active',t==='select'); $('#toolHotspot').classList.toggle('active',t==='hotspot'); $('#canvasWrap').style.cursor = t==='hotspot'?'crosshair':'default';}
+
+/* ============================================================
+   ZOOM / PAN
+   ============================================================ */
+function applyTransform(){
+  $('#viewport').style.transform=`translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`;
+  $('#zoomLabel').textContent=Math.round(state.zoom*100)+'%';
+}
+function setZoom(z, cx, cy){
+  const wrap=$('#canvasWrap').getBoundingClientRect();
+  cx = cx==null?wrap.width/2:cx; cy = cy==null?wrap.height/2:cy;
+  const nz=clamp(z,0.1,3);
+  const k=nz/state.zoom;
+  state.panX = cx - (cx-state.panX)*k;
+  state.panY = cy - (cy-state.panY)*k;
+  state.zoom=nz; applyTransform();
+}
+function resetView(){ requestAnimationFrame(()=>requestAnimationFrame(fitView)); }
+function fitView(){
+  const t=curTarget(); if(!t) return;
+  const sz = state.editTarget.type==='popup'?{w:t.w,h:t.h}:{w:STAGE_W,h:STAGE_H};
+  const wrap=$('#canvasWrap').getBoundingClientRect();
+  const pad=70;
+  const z=Math.min((wrap.width-pad*2)/sz.w,(wrap.height-pad*2)/sz.h);
+  state.zoom=clamp(z,0.1,3);
+  state.panX=(wrap.width-sz.w*state.zoom)/2;
+  state.panY=(wrap.height-sz.h*state.zoom)/2;
+  applyTransform();
+}
+$('#zoomIn').onclick=()=>setZoom(state.zoom*1.2);
+$('#zoomOut').onclick=()=>setZoom(state.zoom/1.2);
+$('#zoomFit').onclick=fitView;
+$('#canvasWrap').addEventListener('wheel',e=>{
+  e.preventDefault();
+  const r=$('#canvasWrap').getBoundingClientRect();
+  if(e.ctrlKey||e.metaKey){ setZoom(state.zoom*(e.deltaY<0?1.1:0.9), e.clientX-r.left, e.clientY-r.top); }
+  else { state.panX-=e.deltaX; state.panY-=e.deltaY; applyTransform(); }
+},{passive:false});
+
+/* space-drag pan */
+let spaceDown=false, panning=false, panStart=null;
+window.addEventListener('keydown',e=>{ if(e.code==='Space' && !isTyping(e)){spaceDown=true; $('#canvasWrap').style.cursor='grab'; e.preventDefault();}
+  if(e.key==='v'&&!isTyping(e))setTool('select'); if(e.key==='h'&&!isTyping(e))setTool('hotspot');
+  if(e.key==='Escape'){ if(!$('#playRoot').classList.contains('hidden'))exitPlay(); else if(state.selectedHotspot){state.selectedHotspot=null;render();} }
+  if((e.key==='Delete'||e.key==='Backspace')&&state.selectedHotspot&&!isTyping(e)){const t=curTarget();t.hotspots=t.hotspots.filter(x=>x.id!==state.selectedHotspot);state.selectedHotspot=null;render();}
+});
+window.addEventListener('keyup',e=>{ if(e.code==='Space'){spaceDown=false; if(!panning)$('#canvasWrap').style.cursor=state.tool==='hotspot'?'crosshair':'default';}});
+function isTyping(e){const t=e.target.tagName; return t==='INPUT'||t==='SELECT'||t==='TEXTAREA';}
+
+$('#canvasWrap').addEventListener('mousedown',e=>{
+  if(spaceDown||e.button===1){ panning=true; panStart={x:e.clientX-state.panX,y:e.clientY-state.panY}; $('#canvasWrap').style.cursor='grabbing'; e.preventDefault(); }
+});
+window.addEventListener('mousemove',e=>{
+  if(panning){ state.panX=e.clientX-panStart.x; state.panY=e.clientY-panStart.y; applyTransform(); }
+});
+window.addEventListener('mouseup',()=>{ if(panning){panning=false; $('#canvasWrap').style.cursor=spaceDown?'grab':(state.tool==='hotspot'?'crosshair':'default');}});
+
+/* ============================================================
+   STAGE INTERACTION — draw / select / move / resize hotspots
+   ============================================================ */
+function stagePoint(e){
+  const st=$('#stage').getBoundingClientRect();
+  return { x:(e.clientX-st.left)/state.zoom, y:(e.clientY-st.top)/state.zoom };
+}
+function wireStage(){
+  const stage=$('#stage'); if(!stage) return;
+  const t=curTarget();
+  const sz = state.editTarget.type==='popup'?{w:t.w,h:t.h}:{w:STAGE_W,h:STAGE_H};
+
+  // click empty (no bg) to browse
+  if(!t.bg){ stage.querySelector('.empty-canvas') && (stage.querySelector('.empty-canvas').style.pointerEvents='none'); }
+
+  stage.addEventListener('mousedown', e=>{
+    if(spaceDown||panning) return;
+    const hsEl=e.target.closest('.hotspot');
+    const handle=e.target.closest('.hs-handle');
+
+    // RESIZE
+    if(handle && hsEl){
+      e.stopPropagation();
+      const hs=byId(t.hotspots, hsEl.dataset.hs); state.selectedHotspot=hs.id;
+      const dir=handle.dataset.dir; const start=stagePoint(e); const o={...hs};
+      const mv=ev=>{ const p=stagePoint(ev); const dx=p.x-start.x, dy=p.y-start.y;
+        let x=o.x,y=o.y,w=o.w,h=o.h;
+        if(dir.includes('e'))w=o.w+dx; if(dir.includes('s'))h=o.h+dy;
+        if(dir.includes('w')){w=o.w-dx; x=o.x+dx;} if(dir.includes('n')){h=o.h-dy; y=o.y+dy;}
+        if(w<8){w=8;} if(h<8){h=8;}
+        hs.x=clamp(x,0,sz.w); hs.y=clamp(y,0,sz.h); hs.w=clamp(w,8,sz.w); hs.h=clamp(h,8,sz.h);
+        updateHotspotDom(hs);
+      };
+      const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up); renderRight();};
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+      return;
+    }
+
+    // MOVE existing / SELECT
+    if(hsEl && state.tool==='select'){
+      e.stopPropagation();
+      const hs=byId(t.hotspots, hsEl.dataset.hs); state.selectedHotspot=hs.id; render();
+      const start=stagePoint(e); const o={x:hs.x,y:hs.y}; let moved=false;
+      const mv=ev=>{ const p=stagePoint(ev); moved=true; hs.x=clamp(o.x+(p.x-start.x),0,sz.w-hs.w); hs.y=clamp(o.y+(p.y-start.y),0,sz.h-hs.h); updateHotspotDom(hs); };
+      const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up); if(moved)renderRight();};
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+      return;
+    }
+
+    // DRAW new hotspot (hotspot tool, or click empty w/ select does nothing but deselect)
+    if(state.tool==='hotspot'){
+      e.preventDefault();
+      const start=stagePoint(e);
+      const ghost=document.createElement('div'); ghost.className='hotspot sel';
+      ghost.style.left=start.x+'px'; ghost.style.top=start.y+'px'; ghost.style.width='0px'; ghost.style.height='0px';
+      stage.appendChild(ghost);
+      const mv=ev=>{ const p=stagePoint(ev);
+        const x=Math.min(start.x,p.x), y=Math.min(start.y,p.y), w=Math.abs(p.x-start.x), h=Math.abs(p.y-start.y);
+        ghost.style.left=x+'px';ghost.style.top=y+'px';ghost.style.width=w+'px';ghost.style.height=h+'px'; };
+      const up=ev=>{ document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);
+        const p=stagePoint(ev);
+        let x=Math.min(start.x,p.x), y=Math.min(start.y,p.y), w=Math.abs(p.x-start.x), h=Math.abs(p.y-start.y);
+        ghost.remove();
+        if(w<12||h<12){ // treat as click: open file if no bg
+          if(!t.bg){ openFile(t); } else { state.selectedHotspot=null; render(); }
+          setTool('select'); return; }
+        x=clamp(x,0,sz.w-w); y=clamp(y,0,sz.h-h);
+        const hs={id:nid('hs'),x,y,w,h,trigger:'click',action:'scene',targetId:null};
+        t.hotspots.push(hs); state.selectedHotspot=hs.id; setTool('select'); render();
+      };
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up);
+      return;
+    }
+
+    // clicked empty area in select mode
+    if(!t.bg){ openFile(t); return; }
+    if(state.selectedHotspot){ state.selectedHotspot=null; render(); }
+  });
+}
+function updateHotspotDom(hs){
+  const el=document.querySelector(`.hotspot[data-hs="${hs.id}"]`); if(!el)return;
+  el.style.left=hs.x+'px';el.style.top=hs.y+'px';el.style.width=hs.w+'px';el.style.height=hs.h+'px';
+}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v));}
+
+/* ============================================================
+   DRAG & DROP background
+   ============================================================ */
+const wrap=$('#canvasWrap'); const dz=$('#dropOverlay');
+['dragenter','dragover'].forEach(ev=>wrap.addEventListener(ev,e=>{e.preventDefault(); if([...e.dataTransfer.types].includes('Files')) dz.style.display='flex';}));
+['dragleave','drop'].forEach(ev=>wrap.addEventListener(ev,e=>{e.preventDefault(); if(ev==='drop'||e.target===wrap||!wrap.contains(e.relatedTarget)) dz.style.display='none';}));
+wrap.addEventListener('drop',e=>{
+  e.preventDefault(); dz.style.display='none';
+  const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/')); if(!f) return;
+  const t=curTarget(); if(!t) return;
+  if(t.bg) URL.revokeObjectURL(t.bg);
+  t.bg=URL.createObjectURL(f); render();
+});
+
+/* ============================================================
+   PLAY MODE
+   ============================================================ */
+let playSceneId=null, playPopupStack=[];
+$('#playBtn').onclick=enterPlay;
+$('#playExit').onclick=exitPlay;
+$('#playHome').onclick=()=>{playSceneId=state.scenes[0]?.id; playPopupStack=[]; renderPlay();};
+
+function enterPlay(){
+  if(!state.scenes.length){ alert('씬을 먼저 추가하세요.'); return; }
+  playSceneId=state.scenes[0].id; playPopupStack=[];
+  $('#playRoot').classList.remove('hidden'); renderPlay();
+  window.addEventListener('resize',renderPlay);
+}
+function exitPlay(){ $('#playRoot').classList.add('hidden'); window.removeEventListener('resize',renderPlay); }
+
+function playScale(){ return Math.min(window.innerWidth/STAGE_W, window.innerHeight/STAGE_H); }
+
+function renderPlay(){
+  const scene=byId(state.scenes, playSceneId); if(!scene){exitPlay();return;}
+  const sc=playScale();
+  const root=$('#playStageWrap');
+  let html=`<div class="fade-in" style="position:relative;width:${STAGE_W}px;height:${STAGE_H}px;transform:scale(${sc});transform-origin:center;background:#000;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.7)">`;
+  html+= scene.bg?`<img src="${scene.bg}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"/>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#555;font-size:40px"><i class="fa-regular fa-image"></i></div>`;
+  scene.hotspots.forEach(h=> html+=playHotspot(h));
+  html+='</div>';
+
+  // popups stacked
+  playPopupStack.forEach((pid,i)=>{
+    const p=byId(state.popups,pid); if(!p)return;
+    html+=`<div class="play-dim" data-dim="${i}" style="position:absolute;inset:0;background:rgba(0,0,0,${0.4+i*0.08});display:flex;align-items:center;justify-content:center;">
+      <div class="fade-in" style="position:relative;width:${p.w}px;height:${p.h}px;transform:scale(${Math.min(sc*1.15,(window.innerWidth*0.9)/p.w,(window.innerHeight*0.9)/p.h)});border-radius:12px;overflow:hidden;background:#16161a;box-shadow:0 30px 80px rgba(0,0,0,.6)" data-popupbox="${i}">
+        ${p.bg?`<img src="${p.bg}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"/>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#555;font-size:30px"><i class="fa-solid fa-window-restore"></i></div>`}
+        ${p.hotspots.map(h=>playHotspot(h)).join('')}
+      </div></div>`;
+  });
+  root.innerHTML=html;
+
+  // wire hotspots
+  root.querySelectorAll('.play-hotspot').forEach(el=>el.onclick=ev=>{ev.stopPropagation(); fireAction(el.dataset.hsa, el.dataset.hst);});
+  // dim click closes top popup
+  root.querySelectorAll('.play-dim').forEach(d=>d.addEventListener('mousedown',ev=>{
+    if(ev.target.closest('[data-popupbox]')) return; // clicked inside popup
+    playPopupStack.pop(); renderPlay();
+  }));
+}
+function playHotspot(h){
+  return `<div class="play-hotspot" data-hsa="${h.action}" data-hst="${h.targetId||''}" style="left:${h.x}px;top:${h.y}px;width:${h.w}px;height:${h.h}px;${h.targetId?'':'cursor:default;'}"></div>`;
+}
+function fireAction(action,targetId){
+  if(!targetId) return;
+  if(action==='popup'){ if(byId(state.popups,targetId)){ playPopupStack.push(targetId); renderPlay(); } }
+  else { if(byId(state.scenes,targetId)){ playSceneId=targetId; playPopupStack=[]; renderPlay(); } }
+}
+
+/* ============================================================
+   EXPORT PNG  (native canvas — no network, high-res 1920px)
+   ============================================================ */
+$('#exportBtn').onclick=async()=>{
+  const t=curTarget(); if(!t){return;}
+  const isPopup=state.editTarget.type==='popup';
+  const W=isPopup?t.w:STAGE_W, H=isPopup?t.h:STAGE_H;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle=isPopup?'#16161a':'#0e0e10'; ctx.fillRect(0,0,W,H);
+  if(t.bg){
+    try{ const img=await loadImg(t.bg); drawCover(ctx,img,W,H); }catch(e){}
+  }
+  // hotspot overlays (faint, with target label) — useful for spec reports
+  t.hotspots.forEach((h,i)=>{
+    ctx.fillStyle='rgba(13,153,255,0.14)'; ctx.fillRect(h.x,h.y,h.w,h.h);
+    ctx.strokeStyle='rgba(13,153,255,0.9)'; ctx.lineWidth=2; ctx.strokeRect(h.x,h.y,h.w,h.h);
+    const tgt=h.targetId?allTargets().find(x=>x.id===h.targetId):null;
+    const label=`${i+1}. ${h.action==='popup'?'팝업':'씬'} → ${tgt?tgt.name:'미연결'}`;
+    ctx.font='600 22px Inter, sans-serif';
+    const tw=ctx.measureText(label).width;
+    const ly=Math.max(h.y-30,4);
+    ctx.fillStyle='#0d99ff'; roundRect(ctx,h.x,ly,tw+22,28,5); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText(label,h.x+11,ly+19);
+  });
+  cv.toBlob(blob=>{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download=`${t.name.replace(/[^\w가-힣\- ]/g,'')||'scene'}.png`; a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  },'image/png');
+};
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
+function drawCover(ctx,img,W,H){
+  const r=Math.max(W/img.width,H/img.height); const w=img.width*r,h=img.height*r;
+  ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);
+}
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+seed(); render(); resetView();
+window.addEventListener('load', ()=>setTimeout(fitView, 60));
+</script>
+</body>
+</html>

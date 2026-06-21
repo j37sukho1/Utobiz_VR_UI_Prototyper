@@ -1,0 +1,1141 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>VR/PC UI Prototyper — Secure Local</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap">
+<style>
+  :root{
+    --bg-deepest:#1b1b1d; --bg-canvas:#2a2a2c; --panel:#252528; --panel-2:#2e2e31;
+    --border:#3a3a3e; --border-2:#46464b; --text:#e8e8ea; --muted:#9a9aa1; --muted-2:#6f6f76;
+    --accent:#0d99ff; --accent-soft:rgba(13,153,255,.16); --violet:#7b61ff; --violet-soft:rgba(123,97,255,.18);
+    --danger:#f0506e; --ok:#3ecf8e;
+  }
+  *{box-sizing:border-box;}
+  html,body{height:100%;margin:0;}
+  body{background:var(--bg-deepest);color:var(--text);font-family:"Poppins",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:13px;overflow:hidden;-webkit-font-smoothing:antialiased;}
+  ::selection{background:var(--accent-soft);}
+  ::-webkit-scrollbar{width:10px;height:10px;}
+  ::-webkit-scrollbar-thumb{background:#4a4a4f;border-radius:6px;border:2px solid var(--panel);}
+  ::-webkit-scrollbar-track{background:transparent;}
+  .panel{background:var(--panel);}
+  .hairline{border-color:var(--border);}
+  .ico-btn{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:6px;color:var(--muted);transition:.12s;cursor:pointer;}
+  .ico-btn:hover{background:var(--panel-2);color:var(--text);}
+  .ico-btn.active{background:var(--accent-soft);color:var(--accent);}
+  .ico-btn.disabled{opacity:.35;pointer-events:none;}
+  .field{background:#1f1f22;border:1px solid var(--border);border-radius:6px;color:var(--text);padding:6px 8px;width:100%;outline:none;font-size:12px;transition:border-color .12s;}
+  .field:focus{border-color:var(--accent);}
+  .lbl{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-2);font-weight:600;}
+  .seg{display:flex;background:#1f1f22;border:1px solid var(--border);border-radius:7px;padding:3px;gap:3px;}
+  .seg button{flex:1;border-radius:5px;padding:6px 4px;font-size:11.5px;color:var(--muted);transition:.12s;cursor:pointer;font-weight:500;}
+  .seg button.on{background:var(--accent);color:#fff;}
+  .seg button:disabled{opacity:.55;cursor:default;}
+  .list-row{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:7px;cursor:pointer;transition:.1s;border:1px solid transparent;}
+  .list-row:hover{background:var(--panel-2);}
+  .list-row.sel{background:var(--accent-soft);border-color:rgba(13,153,255,.4);}
+  .thumb{width:42px;height:24px;border-radius:4px;background:#161618 center/cover no-repeat;border:1px solid var(--border);flex:none;display:flex;align-items:center;justify-content:center;color:var(--muted-2);font-size:9px;overflow:hidden;}
+  .item-box{position:absolute;cursor:move;}
+  .item-box.sel{outline:1.5px solid #fff;box-shadow:0 0 0 2.5px var(--accent);z-index:5;}
+  .item-hot{border:1.5px dashed var(--accent);background:var(--accent-soft);}
+  .bg-box{cursor:move;}
+  .bg-box.sel{outline:1.5px solid var(--accent);}
+  .it-tag{position:absolute;top:-19px;left:0;background:var(--accent);color:#fff;font-size:10px;padding:1px 6px;border-radius:4px;white-space:nowrap;display:flex;align-items:center;gap:4px;pointer-events:none;z-index:3;}
+  .it-tag.warn{background:var(--danger);}
+  .it-tag.muted{background:#6f6f76;}
+  .hs-handle{position:absolute;width:9px;height:9px;background:#fff;border:1.5px solid var(--accent);border-radius:2px;z-index:6;}
+  .popup-ghost{position:absolute;border:2px dashed var(--violet);background:var(--violet-soft);cursor:move;z-index:7;}
+  .pg-inner{position:absolute;inset:0;opacity:.45;pointer-events:none;overflow:hidden;}
+  .pg-tag{position:absolute;top:-19px;left:0;background:var(--violet);color:#fff;font-size:10px;padding:1px 6px;border-radius:4px;white-space:nowrap;display:flex;align-items:center;gap:4px;pointer-events:none;}
+  .toolbar-btn{display:flex;align-items:center;gap:7px;padding:6px 12px;border-radius:7px;font-weight:600;font-size:12.5px;cursor:pointer;transition:.12s;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:hover{background:#2aa6ff;}
+  .btn-ghost{background:var(--panel-2);color:var(--text);}
+  .btn-ghost:hover{background:#3a3a3e;}
+  .add-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:7px;border:1px dashed var(--border-2);border-radius:7px;color:var(--muted);font-size:12px;cursor:pointer;transition:.12s;font-weight:500;}
+  .add-btn:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  #dropOverlay{position:absolute;inset:0;background:rgba(13,153,255,.1);border:2px dashed var(--accent);border-radius:12px;display:none;align-items:center;justify-content:center;z-index:40;pointer-events:none;color:var(--accent);font-weight:600;font-size:16px;}
+  .play-item{position:absolute;cursor:pointer;transition:filter .1s;}
+  .play-item.linked:hover{filter:brightness(1.12);}
+  .play-hot:hover{background:rgba(13,153,255,.18)!important;outline:1px solid rgba(13,153,255,.5);}
+  .badge{font-size:9.5px;padding:1px 6px;border-radius:20px;font-weight:600;letter-spacing:.04em;}
+  .fade-in{animation:fadeIn .18s ease;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(-6px) scale(.985);}to{opacity:1;transform:none;}}
+  .empty-canvas{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--muted-2);gap:10px;pointer-events:none;}
+  .pick-cell{border:1px solid var(--border);border-radius:8px;padding:7px;cursor:pointer;transition:.12s;display:flex;flex-direction:column;gap:6px;}
+  .pick-cell:hover{border-color:var(--accent);background:var(--accent-soft);}
+  .pick-prev{height:46px;border-radius:5px;background:#161618 center/cover no-repeat;display:flex;align-items:center;justify-content:center;overflow:hidden;}
+  .swatch{width:22px;height:22px;border-radius:5px;border:1px solid var(--border-2);cursor:pointer;transition:transform .1s;}
+  .swatch:hover{transform:scale(1.12);}
+  .swatch.on{box-shadow:0 0 0 2px var(--accent);}
+</style>
+</head>
+<body>
+<div class="flex flex-col h-full">
+
+  <!-- ===== TOP TOOLBAR ===== -->
+  <header class="flex items-center justify-between px-3 h-12 panel border-b hairline flex-none" style="z-index:30">
+    <div class="flex items-center gap-3">
+      <div class="flex items-center gap-2 pr-3 mr-1 border-r hairline" style="height:24px">
+        <div class="w-6 h-6 rounded-md flex items-center justify-center" style="background:linear-gradient(135deg,#0d99ff,#7b61ff)"><i class="fa-solid fa-vr-cardboard text-white text-[11px]"></i></div>
+        <div class="leading-none">
+          <div class="font-bold text-[13px] tracking-tight">UI Flow Studio</div>
+          <div class="text-[9px]" style="color:var(--muted-2)">Local &middot; PC / VR Prototyper</div>
+        </div>
+      </div>
+      <div class="flex items-center gap-1">
+        <div class="ico-btn" id="undoBtn" title="되돌리기 (Ctrl+Z)"><i class="fa-solid fa-rotate-left text-[12px]"></i></div>
+        <div class="ico-btn" id="redoBtn" title="다시 실행 (Ctrl+Shift+Z / Ctrl+Y)"><i class="fa-solid fa-rotate-right text-[12px]"></i></div>
+      </div>
+      <div class="w-px h-5" style="background:var(--border)"></div>
+      <div class="flex items-center gap-1">
+        <div class="ico-btn active" id="toolSelect" title="선택 (V)"><i class="fa-solid fa-arrow-pointer text-[12px]"></i></div>
+        <div class="ico-btn" id="toolHotspot" title="영역(핫스팟) 그리기 (H)"><i class="fa-regular fa-square-dashed text-[12px]"></i></div>
+      </div>
+      <div class="flex items-center gap-1.5 px-1.5 rounded-lg" style="background:#1f1f22;height:30px">
+        <div class="ico-btn !w-6 !h-6" id="zoomOut" title="축소"><i class="fa-solid fa-minus text-[10px]"></i></div>
+        <div id="zoomLabel" class="text-[11px] tabular-nums text-center select-none" style="width:42px;color:var(--muted)">100%</div>
+        <div class="ico-btn !w-6 !h-6" id="zoomIn" title="확대"><i class="fa-solid fa-plus text-[10px]"></i></div>
+        <div class="ico-btn !w-6 !h-6" id="zoomFit" title="화면 맞춤"><i class="fa-solid fa-expand text-[10px]"></i></div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <div class="text-[10px] px-2 py-1 rounded-md flex items-center gap-1.5" style="background:rgba(62,207,142,.12);color:var(--ok)">
+        <i class="fa-solid fa-shield-halved text-[10px]"></i> 외부전송 없음 · 로컬 메모리
+      </div>
+      <div class="toolbar-btn btn-ghost" id="saveBtn" title="프로젝트 저장 (Ctrl+S)"><i class="fa-solid fa-floppy-disk"></i>저장</div>
+      <div class="toolbar-btn btn-ghost" id="openBtn" title="프로젝트 불러오기"><i class="fa-solid fa-folder-open"></i>열기</div>
+      <div class="w-px h-5 mx-0.5" style="background:var(--border)"></div>
+      <div class="toolbar-btn btn-ghost" id="exportBtn" title="현재 화면 PNG 다운로드"><i class="fa-solid fa-camera"></i>PNG</div>
+      <div class="toolbar-btn btn-primary" id="playBtn"><i class="fa-solid fa-play text-[11px]"></i>Play</div>
+    </div>
+  </header>
+
+  <!-- ===== BODY: 3 columns ===== -->
+  <div class="flex flex-1 min-h-0">
+
+    <!-- LEFT PANEL -->
+    <aside class="w-60 panel border-r hairline flex flex-col flex-none">
+      <div class="flex items-center justify-between px-3 pt-3 pb-2">
+        <span class="lbl"><i class="fa-solid fa-desktop mr-1.5"></i>Scenes</span>
+        <span class="text-[10px]" style="color:var(--muted-2)" id="sceneCount">0</span>
+      </div>
+      <div id="sceneList" class="px-2 flex flex-col gap-1 overflow-y-auto" style="max-height:38%"></div>
+      <div class="px-2 pt-2"><div class="add-btn" id="addScene"><i class="fa-solid fa-plus text-[11px]"></i>씬 추가</div></div>
+
+      <div class="mx-3 my-3 border-t hairline"></div>
+
+      <div class="flex items-center justify-between px-3 pb-1">
+        <span class="lbl"><i class="fa-solid fa-shapes mr-1.5"></i>Elements</span>
+        <span class="text-[10px]" style="color:var(--muted-2)" id="elemCount">0</span>
+      </div>
+      <div class="px-3 pb-2 text-[10px] leading-snug" style="color:var(--muted-2)">버튼 · 이미지 팝업 · 박스를 만들어 씬에 배치</div>
+      <div id="elemList" class="px-2 flex flex-col gap-1 overflow-y-auto flex-1"></div>
+      <div class="px-2 py-2 flex flex-col gap-1.5">
+        <div class="add-btn" id="addBox"><i class="fa-solid fa-square-plus text-[11px]"></i>박스/버튼 요소</div>
+        <div class="add-btn" id="addImage"><i class="fa-regular fa-image text-[11px]"></i>이미지 요소</div>
+      </div>
+    </aside>
+
+    <!-- CENTER CANVAS -->
+    <main class="flex-1 relative min-w-0" style="background:var(--bg-canvas)">
+      <div id="canvasWrap" class="absolute inset-0 overflow-hidden" style="cursor:default">
+        <div id="viewport" style="position:absolute;left:0;top:0;transform-origin:0 0;"></div>
+      </div>
+      <div id="dropOverlay"><div><i class="fa-solid fa-image mr-2"></i>이미지를 여기에 놓으세요</div></div>
+      <div class="absolute top-3 left-1/2 -translate-x-1/2 flex items-center gap-2 px-3 py-1.5 rounded-lg pointer-events-none" style="background:rgba(20,20,22,.8);backdrop-filter:blur(6px);border:1px solid var(--border)">
+        <span id="targetTypeBadge" class="badge" style="background:var(--accent-soft);color:var(--accent)">SCENE</span>
+        <span id="targetName" class="text-[12px] font-semibold">—</span>
+        <span id="stageDim" class="text-[10px] pl-2 ml-1 border-l" style="border-color:var(--border);color:var(--muted-2)">1920×1080</span>
+      </div>
+      <div class="absolute bottom-3 left-3 text-[10.5px] px-2.5 py-1.5 rounded-md pointer-events-none" style="background:rgba(20,20,22,.7);color:var(--muted)">
+        <i class="fa-solid fa-arrows-up-down-left-right mr-1"></i>Space+드래그 이동 · 휠 확대/이동 · 배경/요소를 드래그로 이동·크기조절
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL -->
+    <aside class="w-72 panel border-l hairline flex flex-col flex-none overflow-y-auto">
+      <div id="rightPanel"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- ===== PLAY MODE ===== -->
+<div id="playRoot" class="fixed inset-0 z-50 hidden" style="background:#0a0a0b">
+  <div id="playStageWrap" class="absolute inset-0 flex items-center justify-center"></div>
+  <div class="absolute top-4 right-4 flex items-center gap-2 z-[60]">
+    <div class="px-3 py-1.5 rounded-lg text-[11px] flex items-center gap-2" style="background:rgba(255,255,255,.08);color:#cfcfd4"><i class="fa-solid fa-circle text-[8px]" style="color:var(--danger)"></i> 시뮬레이션 실행 중</div>
+    <button id="playHome" class="toolbar-btn btn-ghost"><i class="fa-solid fa-house text-[11px]"></i>처음으로</button>
+    <button id="playExit" class="toolbar-btn" style="background:var(--danger);color:#fff"><i class="fa-solid fa-stop text-[11px]"></i>종료 (Esc)</button>
+  </div>
+</div>
+
+<input type="file" id="fileInput" accept="image/*" class="hidden" />
+<input type="file" id="projInput" accept=".json,application/json" class="hidden" />
+
+<script>
+/* ============================================================
+   Secure Local PC/VR UI Prototyper  —  vanilla JS, no network state
+   Model: global stage size + Scenes + reusable Elements.
+   A "surface" (scene OR element) holds placed item instances.
+   Scene background is a free-positioned, resizable object (aspect lock).
+   All images held as in-memory Blob URLs only; save embeds them as data URLs.
+   ============================================================ */
+let uid = 1; const nid = p => p + (uid++);
+const PALETTE = ['#0d99ff','#7b61ff','#3ecf8e','#f0506e','#ffb020','#26282c','#ffffff','transparent'];
+const STAGE_PRESETS=[
+  {w:1920,h:1080,label:'1920 × 1080  ·  16:9 FHD'},
+  {w:2560,h:1440,label:'2560 × 1440  ·  16:9 QHD'},
+  {w:1600,h:900, label:'1600 × 900  ·  16:9'},
+  {w:1366,h:768, label:'1366 × 768  ·  16:9 HD'},
+  {w:1440,h:900, label:'1440 × 900  ·  16:10'},
+  {w:1280,h:1024,label:'1280 × 1024  ·  5:4'},
+  {w:1024,h:768, label:'1024 × 768  ·  4:3'},
+  {w:3440,h:1440,label:'3440 × 1440  ·  21:9 와이드'},
+];
+
+let STAGE_W = 1920, STAGE_H = 1080;
+function setStage(w,h){ STAGE_W=clamp(Math.round(w)||1920,320,7680); STAGE_H=clamp(Math.round(h)||1080,240,4320); state.stage={w:STAGE_W,h:STAGE_H}; }
+
+const state = {
+  stage: {w:1920,h:1080},
+  scenes: [],
+  elements: [],
+  editTarget: null,          // {type:'scene'|'element', id}
+  selectedItem: null,        // placed item id, or 'bg'
+  tool: 'select',
+  bgLock: true,
+  zoom: 1, panX: 0, panY: 0,
+};
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const byId = (arr,id) => arr.find(x => x.id === id);
+const clamp = (v,a,b)=>Math.max(a,Math.min(b,v));
+function curSurface(){
+  if(!state.editTarget) return null;
+  const arr = state.editTarget.type==='scene'?state.scenes:state.elements;
+  return byId(arr, state.editTarget.id);
+}
+function surfaceSize(){
+  if(state.editTarget && state.editTarget.type==='element'){ const t=curSurface(); if(t) return {w:t.w,h:t.h}; }
+  return {w:STAGE_W,h:STAGE_H};
+}
+function elem(id){ return byId(state.elements,id); }
+function nameOf(id){ const s=byId(state.scenes,id); if(s)return s.name; const e=byId(state.elements,id); return e?e.name:null; }
+function escapeAttr(s){return (s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');}
+function escapeHtml(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+/* ---------- seed ---------- */
+function seed(){
+  const s1 = makeScene('메인 대시보드');
+  makeScene('보안 설정');
+  const b = makeBox('확인 버튼'); b.fill='#0d99ff'; b.label='확인'; b.w=200; b.h=72;
+  state.editTarget = {type:'scene', id:s1.id};
+}
+function makeScene(name){
+  const s={id:nid('sc'), name:name||('Scene '+(state.scenes.length+1)), bg:null, bgRect:null, bgNat:null, items:[]};
+  state.scenes.push(s); return s;
+}
+function makeBox(name){
+  const e={id:nid('el'), kind:'box', name:name||('요소 '+(state.elements.length+1)),
+    bg:null, w:240, h:96, fill:'#0d99ff', radius:10, label:'버튼', labelColor:'#ffffff', fontSize:24,
+    action:'none', targetId:null, items:[]};
+  state.elements.push(e); return e;
+}
+function makeImageEl(name){
+  const e={id:nid('el'), kind:'image', name:name||('이미지 '+(state.elements.length+1)),
+    bg:null, w:640, h:400, fill:'transparent', radius:8, label:'', labelColor:'#ffffff', fontSize:24,
+    action:'none', targetId:null, items:[]};
+  state.elements.push(e); return e;
+}
+
+/* ============================================================
+   HISTORY (undo / redo)
+   ============================================================ */
+let undoStack=[], redoStack=[], lastSnap=null;
+function snap(){ return JSON.stringify({stage:state.stage, scenes:state.scenes, elements:state.elements, uid}); }
+function commit(){ if(lastSnap!==null){ undoStack.push(lastSnap); if(undoStack.length>150)undoStack.shift(); } lastSnap=snap(); redoStack=[]; updateHistButtons(); }
+function applySnap(str){
+  const o=JSON.parse(str);
+  state.stage=o.stage||{w:1920,h:1080}; setStage(state.stage.w,state.stage.h);
+  state.scenes=o.scenes||[]; state.elements=o.elements||[]; if(o.uid)uid=Math.max(uid,o.uid);
+  reconcile();
+}
+function reconcile(){
+  if(!state.editTarget || !curSurface()){
+    state.editTarget = state.scenes[0]?{type:'scene',id:state.scenes[0].id}:(state.elements[0]?{type:'element',id:state.elements[0].id}:null);
+  }
+  if(state.selectedItem==='bg'){ const t=curSurface(); if(!t||state.editTarget.type!=='scene'||!t.bg)state.selectedItem=null; }
+  else if(state.selectedItem){ const t=curSurface(); if(!t||!byId(t.items,state.selectedItem))state.selectedItem=null; }
+}
+function undo(){ if(!undoStack.length)return; redoStack.push(lastSnap); lastSnap=undoStack.pop(); applySnap(lastSnap); render(); updateHistButtons(); }
+function redo(){ if(!redoStack.length)return; undoStack.push(lastSnap); lastSnap=redoStack.pop(); applySnap(lastSnap); render(); updateHistButtons(); }
+function updateHistButtons(){ const u=$('#undoBtn'),r=$('#redoBtn'); if(u)u.classList.toggle('disabled',!undoStack.length); if(r)r.classList.toggle('disabled',!redoStack.length); }
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render(){ renderLists(); renderStage(); renderRight(); updateChip(); }
+
+function updateChip(){
+  const t=curSurface(); const isEl=state.editTarget?.type==='element';
+  const b=$('#targetTypeBadge');
+  b.textContent = isEl?'ELEMENT':'SCENE';
+  b.style.background = isEl?'var(--violet-soft)':'var(--accent-soft)';
+  b.style.color = isEl?'#a48dff':'var(--accent)';
+  $('#targetName').textContent = t?t.name:'—';
+  const sz=surfaceSize(); $('#stageDim').textContent=`${sz.w}×${sz.h}`;
+}
+
+function renderLists(){
+  $('#sceneCount').textContent=state.scenes.length;
+  $('#elemCount').textContent=state.elements.length;
+  $('#sceneList').innerHTML = state.scenes.map((s,i)=>sceneRow(s,i)).join('');
+  $('#elemList').innerHTML = state.elements.map(e=>elemRow(e)).join('') ||
+    `<div class="px-2 py-3 text-[11px] leading-snug" style="color:var(--muted-2)">아직 요소가 없습니다. 아래 버튼으로 버튼·이미지 팝업을 만들어 보세요.</div>`;
+}
+function sceneRow(s,i){
+  const sel = state.editTarget?.type==='scene'&&state.editTarget.id===s.id;
+  const thumb=s.bg?`style="background-image:url('${s.bg}')"`:'';
+  const ico=s.bg?'':`<i class="fa-solid fa-image"></i>`;
+  const start=i===0?`<span class="badge ml-1" style="background:rgba(62,207,142,.15);color:var(--ok)">시작</span>`:'';
+  return `<div class="list-row ${sel?'sel':''}" data-type="scene" data-id="${s.id}">
+    <div class="thumb" ${thumb}>${ico}</div>
+    <div class="flex-1 min-w-0"><div class="truncate text-[12px] font-medium flex items-center">${escapeHtml(s.name)}${start}</div>
+    <div class="text-[9.5px]" style="color:var(--muted-2)">${s.items.length} item${s.items.length!==1?'s':''}</div></div>
+    <div class="ico-btn !w-6 !h-6 del-btn" data-type="scene" data-id="${s.id}" title="삭제"><i class="fa-solid fa-trash-can text-[10px]"></i></div>
+  </div>`;
+}
+function elemRow(e){
+  const sel=state.editTarget?.type==='element'&&state.editTarget.id===e.id;
+  let thumbStyle='', thumbInner='';
+  if(e.kind==='image'&&e.bg){ thumbStyle=`style="background-image:url('${e.bg}')"`; }
+  else if(e.kind==='image'){ thumbInner=`<i class="fa-regular fa-image"></i>`; }
+  else { thumbStyle=`style="background:${e.fill==='transparent'?'#161618':e.fill};border-radius:4px"`; thumbInner = e.fill==='transparent'?`<i class="fa-regular fa-square-dashed"></i>`:''; }
+  const kindIco = e.kind==='image'?'fa-image':'fa-square';
+  return `<div class="list-row ${sel?'sel':''}" data-type="element" data-id="${e.id}">
+    <div class="thumb" ${thumbStyle}>${thumbInner}</div>
+    <div class="flex-1 min-w-0"><div class="truncate text-[12px] font-medium">${escapeHtml(e.name)}</div>
+    <div class="text-[9.5px] flex items-center gap-1.5" style="color:var(--muted-2)"><i class="fa-solid ${kindIco} text-[8px]"></i>${e.kind==='image'?'이미지':'박스'} · ${e.w}×${e.h}</div></div>
+    <div class="ico-btn !w-6 !h-6 del-btn" data-type="element" data-id="${e.id}" title="삭제"><i class="fa-solid fa-trash-can text-[10px]"></i></div>
+  </div>`;
+}
+
+function renderStage(){
+  const t=curSurface(); const vp=$('#viewport');
+  if(!t){ vp.innerHTML=''; return; }
+  const isEl = state.editTarget.type==='element';
+  const sz = surfaceSize();
+  let inner, ring, radius='0', clip='hidden';
+  if(isEl){
+    radius=(t.radius||0)+'px';
+    let surfBg;
+    if(t.kind==='image'&&t.bg) surfBg=`<img src="${t.bg}" draggable="false" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"/>`;
+    else if(t.kind==='image') surfBg=`<div class="empty-canvas"><i class="fa-regular fa-image" style="font-size:34px"></i><div style="font-size:13px">이미지를 드래그&드롭 또는 클릭하여 불러오기</div><div style="font-size:11px;color:var(--muted-2)">이미지 크기가 요소 기본 크기가 됩니다</div></div>`;
+    else surfBg=`<div style="position:absolute;inset:0;background:${t.fill==='transparent'?'transparent':t.fill}"></div>`;
+    clip = (t.fill==='transparent'&&t.kind==='box')?'visible':'hidden';
+    inner = `<div style="position:absolute;inset:0;border-radius:${radius};overflow:${clip}">${surfBg}</div>` + t.items.map(it=>itemEl(it)).join('');
+    ring=`0 0 0 9999px rgba(0,0,0,.45),0 24px 60px rgba(0,0,0,.5)`;
+  } else {
+    const bg = t.bg ? sceneBgEl(t)
+      : `<div class="empty-canvas"><i class="fa-regular fa-image" style="font-size:38px"></i><div style="font-size:14px">배경 이미지를 드래그&드롭 하세요</div><div style="font-size:11px;color:var(--muted-2)">또는 클릭하여 파일 선택 · PNG / JPG / SVG</div></div>`;
+    let ghost='';
+    if(state.selectedItem && state.selectedItem!=='bg'){
+      const it=byId(t.items,state.selectedItem);
+      if(it && it.action==='popup' && it.popupCentered===false && it.targetId){
+        const e=elem(it.targetId); if(e) ghost=popupGhostEl(it,e);
+      }
+    }
+    inner = bg + t.items.map(it=>itemEl(it)).join('') + ghost;
+    ring=`0 0 0 1px var(--border),0 24px 60px rgba(0,0,0,.5)`;
+  }
+  vp.innerHTML=`<div id="stage" style="position:relative;width:${sz.w}px;height:${sz.h}px;background:${isEl?'transparent':'#0e0e10'};border-radius:${radius};overflow:${clip};box-shadow:${ring}">${inner}</div>`;
+  applyTransform(); wireStage();
+}
+
+function sceneBgEl(t){
+  const r=t.bgRect||{x:0,y:0,w:STAGE_W,h:STAGE_H};
+  const sel=state.selectedItem==='bg';
+  const handles = sel?['nw','n','ne','e','se','s','sw','w'].map(d=>`<div class="hs-handle" data-dir="${d}" style="${handlePos(d)}"></div>`).join(''):'';
+  const lockTag = sel?`<div class="it-tag muted"><i class="fa-solid fa-lock${state.bgLock?'':'-open'} text-[8px]"></i>배경 ${state.bgLock?'(비율고정)':'(자유)'}</div>`:'';
+  return `<div class="item-box bg-box ${sel?'sel':''}" data-it="bg" style="left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;z-index:0;">
+    <img src="${t.bg}" draggable="false" style="width:100%;height:100%;object-fit:fill;pointer-events:none;display:block"/>
+    ${lockTag}${handles}</div>`;
+}
+
+function popupGhostEl(it,e){
+  return `<div class="popup-ghost" data-it="ghost" style="left:${Math.round(it.popupX||0)}px;top:${Math.round(it.popupY||0)}px;width:${e.w}px;height:${e.h}px;border-radius:${e.radius||10}px">
+    <div class="pg-inner" style="border-radius:${e.radius||10}px">${itemVisualInner(e)}</div>
+    <div class="pg-tag"><i class="fa-solid fa-window-restore text-[8px]"></i>팝업 표시 위치 · 드래그</div></div>`;
+}
+
+function itemVisualInner(e){
+  if(!e) return '';
+  if(e.kind==='image'){
+    if(e.bg) return `<img src="${e.bg}" draggable="false" style="width:100%;height:100%;object-fit:cover;border-radius:${e.radius||0}px"/>`;
+    return `<div style="width:100%;height:100%;border-radius:${e.radius||0}px;background:#2c2c30;display:flex;align-items:center;justify-content:center;color:#6f6f76"><i class="fa-regular fa-image"></i></div>`;
+  }
+  const fill = e.fill==='transparent'?'transparent':e.fill;
+  const lbl = e.label?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:${e.labelColor};font-size:${e.fontSize}px;font-weight:600;padding:4px;text-align:center;line-height:1.15">${escapeHtml(e.label)}</div>`:'';
+  return `<div style="position:absolute;inset:0;background:${fill};border-radius:${e.radius||0}px;${fill==='transparent'?'border:1.5px dashed rgba(154,154,161,.5)':''}"></div>${lbl}`;
+}
+
+function itemEl(it){
+  const e = it.elementId?elem(it.elementId):null;
+  const sel = it.id===state.selectedItem;
+  const bare = !e;
+  const tgtName = it.action!=='none'&&it.targetId?nameOf(it.targetId):null;
+  let tag='';
+  if(it.action!=='none'){
+    const aico = it.action==='popup'?'fa-window-restore':'fa-arrow-right-to-bracket';
+    tag = tgtName?`<div class="it-tag"><i class="fa-solid ${aico} text-[8px]"></i>${escapeHtml(tgtName)}</div>`
+                 :`<div class="it-tag warn"><i class="fa-solid fa-link-slash text-[8px]"></i>미연결</div>`;
+  }
+  const handles = sel?['nw','n','ne','e','se','s','sw','w'].map(d=>`<div class="hs-handle" data-dir="${d}" style="${handlePos(d)}"></div>`).join(''):'';
+  const innerHtml = bare?'':`<div style="position:absolute;inset:0;pointer-events:none">${itemVisualInner(e)}</div>`;
+  const cls = 'item-box '+(bare?'item-hot ':'')+(sel?'sel':'');
+  return `<div class="${cls}" data-it="${it.id}" style="left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;z-index:2;${bare?'':'outline:1px solid rgba(13,153,255,.35)'}">
+    ${innerHtml}${tag}${handles}</div>`;
+}
+function handlePos(d){
+  const m='-5px'; const map={
+    nw:`left:${m};top:${m};cursor:nwse-resize`, n:`left:50%;top:${m};transform:translateX(-50%);cursor:ns-resize`,
+    ne:`right:${m};top:${m};cursor:nesw-resize`, e:`right:${m};top:50%;transform:translateY(-50%);cursor:ew-resize`,
+    se:`right:${m};bottom:${m};cursor:nwse-resize`, s:`left:50%;bottom:${m};transform:translateX(-50%);cursor:ns-resize`,
+    sw:`left:${m};bottom:${m};cursor:nesw-resize`, w:`left:${m};top:50%;transform:translateY(-50%);cursor:ew-resize`};
+  return map[d];
+}
+
+/* ============================================================
+   RIGHT PANEL
+   ============================================================ */
+function renderRight(){
+  const t=curSurface(); const wrap=$('#rightPanel');
+  if(!t){ wrap.innerHTML=`<div class="p-4 text-[12px]" style="color:var(--muted-2)">씬 또는 요소를 선택하세요.</div>`; return; }
+  if(state.selectedItem==='bg' && state.editTarget.type==='scene' && t.bg){ wrap.innerHTML=bgPanel(t); wireBgPanel(t); return; }
+  if(state.selectedItem && state.selectedItem!=='bg' && byId(t.items,state.selectedItem)){ wrap.innerHTML=itemPanel(byId(t.items,state.selectedItem)); wireItemPanel(); return; }
+  wrap.innerHTML = state.editTarget.type==='scene'?scenePanel(t):elementPanel(t);
+  state.editTarget.type==='scene'?wireScenePanel(t):wireElementPanel(t);
+}
+
+function placeListHtml(){
+  if(!state.elements.length) return `<div class="text-[11.5px] leading-relaxed" style="color:var(--muted-2)">먼저 좌측에서 박스/이미지 요소를 만들면 여기서 배치할 수 있습니다.</div>`;
+  return `<div class="grid grid-cols-2 gap-2">${state.elements.map(e=>{
+    let prev = e.kind==='image'&&e.bg?`<div class="pick-prev" style="background-image:url('${e.bg}')"></div>`
+      : e.kind==='image'?`<div class="pick-prev" style="color:var(--muted-2)"><i class="fa-regular fa-image"></i></div>`
+      : `<div class="pick-prev" style="background:${e.fill==='transparent'?'#161618':e.fill};color:${e.labelColor}"><span style="font-size:11px;font-weight:600">${escapeHtml(e.label||'박스')}</span></div>`;
+    return `<div class="pick-cell place-cell" data-el="${e.id}">${prev}<div class="truncate text-[11px]">${escapeHtml(e.name)}</div></div>`;
+  }).join('')}</div>`;
+}
+
+function stageSizeHtml(){
+  const cur=STAGE_PRESETS.find(p=>p.w===STAGE_W&&p.h===STAGE_H);
+  const opts=STAGE_PRESETS.map(p=>`<option value="${p.w}x${p.h}" ${cur&&cur.w===p.w&&cur.h===p.h?'selected':''}>${p.label}</option>`).join('')
+    + `<option value="custom" ${cur?'':'selected'}>사용자 지정…</option>`;
+  return `
+  <div class="p-3.5 border-b hairline flex flex-col gap-2.5">
+    <div class="flex items-center justify-between"><div class="lbl">화면 크기</div><span class="text-[9.5px] px-1.5 py-0.5 rounded" style="background:var(--violet-soft);color:#a48dff">모든 씬 공통</span></div>
+    <select class="field" id="stagePreset">${opts}</select>
+    <div class="grid grid-cols-2 gap-2">
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">너비 (X)</div><input class="field" id="stageW" type="number" value="${STAGE_W}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">높이 (Y)</div><input class="field" id="stageH" type="number" value="${STAGE_H}"/></div>
+    </div>
+    <div class="text-[10.5px]" style="color:var(--muted-2)"><i class="fa-solid fa-circle-info mr-1"></i>변경 시 모든 씬에 동일하게 적용됩니다.</div>
+  </div>`;
+}
+
+function scenePanel(t){
+  return `
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">Scene Properties</div>
+    <input class="field" id="sName" value="${escapeAttr(t.name)}" placeholder="이름"/>
+  </div>
+  ${stageSizeHtml()}
+  <div class="p-3.5 border-b hairline flex flex-col gap-2.5">
+    <div class="lbl">배경 이미지</div>
+    <div class="rounded-lg overflow-hidden border hairline" style="aspect-ratio:${STAGE_W}/${STAGE_H};background:#161618 center/cover no-repeat;${t.bg?`background-image:url('${t.bg}')`:''}">
+      ${t.bg?'':`<div class="w-full h-full flex flex-col items-center justify-center gap-1.5" style="color:var(--muted-2)"><i class="fa-regular fa-image text-2xl"></i><span class="text-[11px]">이미지 없음</span></div>`}
+    </div>
+    <div class="flex gap-2">
+      <button class="btn-ghost toolbar-btn flex-1 justify-center" id="sBrowse"><i class="fa-solid fa-folder-open text-[11px]"></i>${t.bg?'교체':'불러오기'}</button>
+      ${t.bg?`<button class="btn-ghost toolbar-btn justify-center" id="sClearBg" style="color:var(--danger)"><i class="fa-solid fa-trash-can text-[11px]"></i></button>`:''}
+    </div>
+    ${t.bg?`<button class="add-btn" id="sEditBg"><i class="fa-solid fa-up-down-left-right text-[11px]"></i>배경 위치·크기 조정</button>`:''}
+  </div>
+  <div class="p-3.5 border-b hairline">
+    <div class="flex items-center justify-between mb-2"><div class="lbl">요소 배치</div><span class="text-[10px]" style="color:var(--muted-2)">클릭하여 배치</span></div>
+    ${placeListHtml()}
+  </div>
+  <div class="p-3.5">
+    <div class="lbl mb-2">배치된 항목 (${t.items.length})</div>
+    ${itemsListHtml(t)}
+  </div>`;
+}
+
+function bgPanel(t){
+  const r=t.bgRect||{x:0,y:0,w:STAGE_W,h:STAGE_H};
+  return `
+  <div class="p-3.5 border-b hairline flex items-center justify-between">
+    <div class="flex items-center gap-2"><i class="fa-regular fa-image" style="color:var(--accent)"></i><span class="font-semibold text-[13px]">배경 이미지</span></div>
+    <button class="ico-btn" id="bgBack" title="선택 해제"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  <div class="p-3.5 border-b hairline">
+    <button id="bgLock" class="w-full flex items-center justify-between px-3 py-2.5 rounded-lg" style="background:${state.bgLock?'var(--accent-soft)':'#1f1f22'};border:1px solid ${state.bgLock?'var(--accent)':'var(--border)'}">
+      <span class="flex items-center gap-2 text-[12.5px] font-medium"><i class="fa-solid fa-lock${state.bgLock?'':'-open'}" style="color:${state.bgLock?'var(--accent)':'var(--muted)'}"></i>비율 고정 (자물쇠)</span>
+      <span class="badge" style="background:${state.bgLock?'var(--accent)':'#3a3a3e'};color:#fff">${state.bgLock?'ON':'OFF'}</span>
+    </button>
+    <div class="text-[10.5px] mt-1.5 leading-snug" style="color:var(--muted-2)">ON: 비율을 유지한 채 크기 조절 · OFF: 가로·세로 자유 변형</div>
+  </div>
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">위치 · 크기 (px)</div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">X</div><input class="field bg-geo" data-k="x" type="number" value="${Math.round(r.x)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">Y</div><input class="field bg-geo" data-k="y" type="number" value="${Math.round(r.y)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">W</div><input class="field bg-geo" data-k="w" type="number" value="${Math.round(r.w)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">H</div><input class="field bg-geo" data-k="h" type="number" value="${Math.round(r.h)}"/></div>
+    </div>
+  </div>
+  <div class="p-3.5 border-b hairline grid grid-cols-2 gap-2">
+    <button class="btn-ghost toolbar-btn justify-center !text-[11.5px]" id="bgFitW"><i class="fa-solid fa-arrows-left-right text-[10px]"></i>가로 맞춤</button>
+    <button class="btn-ghost toolbar-btn justify-center !text-[11.5px]" id="bgFitH"><i class="fa-solid fa-arrows-up-down text-[10px]"></i>세로 맞춤</button>
+    <button class="btn-ghost toolbar-btn justify-center !text-[11.5px]" id="bgFill"><i class="fa-solid fa-expand text-[10px]"></i>전체 채우기</button>
+    <button class="btn-ghost toolbar-btn justify-center !text-[11.5px]" id="bgOrig"><i class="fa-solid fa-image text-[10px]"></i>원본 크기</button>
+  </div>
+  <div class="p-3.5 flex gap-2">
+    <button class="btn-ghost toolbar-btn flex-1 justify-center" id="bgReplace"><i class="fa-solid fa-folder-open text-[11px]"></i>교체</button>
+    <button class="btn-ghost toolbar-btn justify-center" id="bgRemove" style="color:var(--danger)"><i class="fa-solid fa-trash-can text-[11px]"></i></button>
+  </div>`;
+}
+
+function elementPanel(t){
+  const isImg=t.kind==='image';
+  return `
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">Element Properties</div>
+    <input class="field mb-2.5" id="eName" value="${escapeAttr(t.name)}" placeholder="이름"/>
+    <div class="seg" id="kindSeg">
+      <button class="${!isImg?'on':''}" data-kind="box"><i class="fa-solid fa-square mr-1.5 text-[10px]"></i>박스/버튼</button>
+      <button class="${isImg?'on':''}" data-kind="image"><i class="fa-regular fa-image mr-1.5 text-[10px]"></i>이미지</button>
+    </div>
+  </div>
+
+  ${isImg?`
+  <div class="p-3.5 border-b hairline flex flex-col gap-2.5">
+    <div class="lbl">이미지</div>
+    <div class="rounded-lg overflow-hidden border hairline" style="aspect-ratio:${t.w}/${t.h};background:#161618 center/cover no-repeat;${t.bg?`background-image:url('${t.bg}')`:''}">
+      ${t.bg?'':`<div class="w-full h-full flex flex-col items-center justify-center gap-1.5" style="color:var(--muted-2)"><i class="fa-regular fa-image text-2xl"></i><span class="text-[11px]">이미지 없음</span></div>`}
+    </div>
+    <div class="flex gap-2">
+      <button class="btn-ghost toolbar-btn flex-1 justify-center" id="eBrowse"><i class="fa-solid fa-folder-open text-[11px]"></i>${t.bg?'교체':'불러오기'}</button>
+      ${t.bg?`<button class="btn-ghost toolbar-btn justify-center" id="eClearBg" style="color:var(--danger)"><i class="fa-solid fa-trash-can text-[11px]"></i></button>`:''}
+    </div>
+    <div class="text-[10.5px]" style="color:var(--muted-2)"><i class="fa-solid fa-circle-info mr-1"></i>이미지를 불러오면 그 크기가 기본 크기로 설정됩니다.</div>
+  </div>`:`
+  <div class="p-3.5 border-b hairline flex flex-col gap-3">
+    <div>
+      <div class="lbl mb-2">배경 색</div>
+      <div class="flex flex-wrap gap-2 items-center">
+        ${PALETTE.map(c=>`<div class="swatch ${t.fill===c?'on':''}" data-fill="${c}" style="background:${c==='transparent'?'repeating-conic-gradient(#444 0% 25%,#222 0% 50%) 50%/10px 10px':c}" title="${c}"></div>`).join('')}
+        <input type="color" id="eFillCustom" value="${t.fill==='transparent'?'#0d99ff':t.fill}" style="width:26px;height:26px;border:none;background:none;cursor:pointer;border-radius:5px" title="사용자 색"/>
+      </div>
+    </div>
+    <div>
+      <div class="lbl mb-2">라벨 텍스트</div>
+      <input class="field" id="eLabel" value="${escapeAttr(t.label)}" placeholder="(없음)"/>
+    </div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">글자색</div><input type="color" id="eLblColor" value="${t.labelColor}" class="field" style="height:30px;padding:2px"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">글자크기</div><input class="field" id="eFont" type="number" value="${t.fontSize}"/></div>
+    </div>
+  </div>`}
+
+  <div class="p-3.5 border-b hairline">
+    <div class="grid grid-cols-3 gap-2">
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">W</div><input class="field" id="eW" type="number" value="${t.w}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">H</div><input class="field" id="eH" type="number" value="${t.h}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">Radius</div><input class="field" id="eRad" type="number" value="${t.radius}"/></div>
+    </div>
+  </div>
+
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">기본 클릭 동작</div>
+    ${actionEditorHtml(t,'el')}
+    <div class="text-[10.5px] mt-2" style="color:var(--muted-2)"><i class="fa-solid fa-circle-info mr-1"></i>씬에 배치할 때 이 동작이 기본값으로 복사됩니다 (배치 후 개별 수정 가능).</div>
+  </div>
+
+  <div class="p-3.5">
+    <div class="flex items-center justify-between mb-2"><div class="lbl">팝업 구성 — 내부 배치 (${t.items.length})</div></div>
+    <div class="text-[10.5px] mb-2 leading-snug" style="color:var(--muted-2)">이 요소를 '팝업'으로 열 때 안에 보일 버튼/요소를 배치합니다.</div>
+    ${placeListHtml()}
+    <div class="mt-2">${itemsListHtml(t)}</div>
+  </div>`;
+}
+
+function actionEditorHtml(obj, scope){
+  const isPopup=obj.action==='popup';
+  const isScene=obj.action==='scene';
+  const sceneOpts=state.scenes.map(s=>`<option value="${s.id}" ${isScene&&obj.targetId===s.id?'selected':''}>${escapeAttr(s.name)}</option>`).join('');
+  const elOpts=state.elements.filter(e=>e.id!==(state.editTarget?.id)).map(e=>`<option value="${e.id}" ${isPopup&&obj.targetId===e.id?'selected':''}>${escapeAttr(e.name)}</option>`).join('');
+  return `
+    <div class="seg mb-2" data-actseg="${scope}">
+      <button class="${obj.action==='none'?'on':''}" data-act="none">없음</button>
+      <button class="${isScene?'on':''}" data-act="scene"><i class="fa-solid fa-arrow-right-to-bracket mr-1 text-[10px]"></i>씬 이동</button>
+      <button class="${isPopup?'on':''}" data-act="popup"><i class="fa-solid fa-window-restore mr-1 text-[10px]"></i>팝업 열기</button>
+    </div>
+    ${obj.action==='none'?'':`<select class="field" data-acttgt="${scope}">
+      <option value="">— 대상 선택 —</option>
+      ${isPopup?elOpts:sceneOpts}
+    </select>`}
+    ${isPopup&&!elOpts?`<div class="text-[10.5px] mt-1.5" style="color:var(--danger)">열 수 있는 다른 요소가 없습니다.</div>`:''}`;
+}
+
+function itemsListHtml(t){
+  if(!t.items.length) return `<div class="text-[11px]" style="color:var(--muted-2)">배치된 항목이 없습니다.</div>`;
+  return `<div class="flex flex-col gap-1">${t.items.map(it=>{
+    const e=it.elementId?elem(it.elementId):null;
+    const label = e?e.name:'영역(핫스팟)';
+    const tgt = it.action!=='none'&&it.targetId?nameOf(it.targetId):(it.action==='none'?'동작없음':'미연결');
+    const ico = e?(e.kind==='image'?'fa-image':'fa-square'):'fa-square-dashed';
+    return `<div class="list-row item-jump" data-it="${it.id}">
+      <i class="fa-${e?'solid':'regular'} ${ico} text-[11px]" style="color:var(--accent)"></i>
+      <div class="flex-1 min-w-0"><div class="truncate text-[12px]">${escapeHtml(label)}</div><div class="text-[9.5px]" style="color:var(--muted-2)">${escapeHtml(tgt)}</div></div>
+      <div class="ico-btn !w-6 !h-6 item-del" data-it="${it.id}"><i class="fa-solid fa-trash-can text-[10px]"></i></div>
+    </div>`;
+  }).join('')}</div>`;
+}
+
+function popupPosHtml(it){
+  const custom = it.popupCentered===false;
+  return `
+  <div class="lbl mb-2 mt-4">팝업 표시 위치</div>
+  <div class="seg mb-2" id="popPosSeg">
+    <button class="${!custom?'on':''}" data-pc="center"><i class="fa-solid fa-up-down-left-right mr-1 text-[10px]"></i>화면 중앙</button>
+    <button class="${custom?'on':''}" data-pc="custom"><i class="fa-solid fa-crosshairs mr-1 text-[10px]"></i>위치 지정</button>
+  </div>
+  ${custom?`
+  <div class="grid grid-cols-2 gap-2">
+    <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">X</div><input class="field pop-geo" data-k="popupX" type="number" value="${Math.round(it.popupX||0)}"/></div>
+    <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">Y</div><input class="field pop-geo" data-k="popupY" type="number" value="${Math.round(it.popupY||0)}"/></div>
+  </div>
+  <div class="text-[10.5px] mt-1.5 leading-snug" style="color:var(--muted-2)"><i class="fa-solid fa-hand-pointer mr-1"></i>캔버스의 보라색 점선 박스를 드래그해 위치를 정하세요. (편집 화면에만 표시, Play에서는 클릭 시 이 위치에 열림)</div>
+  `:`<div class="text-[10.5px] mt-1" style="color:var(--muted-2)">팝업이 화면 정중앙에 열립니다.</div>`}`;
+}
+
+function itemPanel(it){
+  const e=it.elementId?elem(it.elementId):null;
+  return `
+  <div class="p-3.5 border-b hairline flex items-center justify-between">
+    <div class="flex items-center gap-2"><i class="fa-${e?'solid':'regular'} ${e?(e.kind==='image'?'fa-image':'fa-square'):'fa-square-dashed'}" style="color:var(--accent)"></i><span class="font-semibold text-[13px]">${e?'배치된 요소':'영역(핫스팟)'}</span></div>
+    <button class="ico-btn" id="itBack"><i class="fa-solid fa-xmark"></i></button>
+  </div>
+  ${e?`<div class="p-3.5 border-b hairline flex items-center gap-2.5">
+    <div class="thumb" style="width:48px;height:32px;${e.kind==='image'&&e.bg?`background-image:url('${e.bg}')`:e.kind==='box'?`background:${e.fill==='transparent'?'#161618':e.fill}`:''}"></div>
+    <div class="flex-1 min-w-0"><div class="truncate text-[12px] font-medium">${escapeHtml(e.name)}</div><div class="text-[10px]" style="color:var(--muted-2)">${e.kind==='image'?'이미지':'박스'} 요소</div></div>
+    <button class="ico-btn" id="itEditEl" title="요소 원본 편집"><i class="fa-solid fa-pen text-[11px]"></i></button>
+  </div>`:''}
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">Geometry (px)</div>
+    <div class="grid grid-cols-2 gap-2">
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">X</div><input class="field it-geo" data-k="x" type="number" value="${Math.round(it.x)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">Y</div><input class="field it-geo" data-k="y" type="number" value="${Math.round(it.y)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">W</div><input class="field it-geo" data-k="w" type="number" value="${Math.round(it.w)}"/></div>
+      <div><div class="text-[10px] mb-1" style="color:var(--muted-2)">H</div><input class="field it-geo" data-k="h" type="number" value="${Math.round(it.h)}"/></div>
+    </div>
+  </div>
+  <div class="p-3.5 border-b hairline">
+    <div class="lbl mb-2">Trigger</div>
+    <div class="seg mb-3"><button class="on" disabled><i class="fa-solid fa-arrow-pointer mr-1.5 text-[10px]"></i>On Click</button></div>
+    <div class="lbl mb-2">Action</div>
+    ${actionEditorHtml(it,'item')}
+    ${it.action==='popup'?popupPosHtml(it):''}
+  </div>
+  <div class="p-3.5">
+    <button class="add-btn" id="itDel" style="border-color:rgba(240,80,110,.4);color:var(--danger)"><i class="fa-solid fa-trash-can text-[11px]"></i>삭제</button>
+  </div>`;
+}
+
+/* ============================================================
+   WIRING — panels
+   ============================================================ */
+function wireActionEditor(obj, scope){
+  const seg=document.querySelector(`[data-actseg="${scope}"]`);
+  if(seg) seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    obj.action=b.dataset.act; obj.targetId=null;
+    if(obj.action==='popup' && obj.popupCentered===undefined) obj.popupCentered=true;
+    commit(); render();
+  });
+  const sel=document.querySelector(`[data-acttgt="${scope}"]`);
+  if(sel) sel.onchange=e=>{obj.targetId=e.target.value||null; commit(); render();};
+}
+
+function wireStageControls(){
+  const ps=$('#stagePreset'); if(ps) ps.onchange=e=>{
+    if(e.target.value==='custom')return;
+    const [w,h]=e.target.value.split('x').map(Number); setStage(w,h); commit(); render(); resetView();
+  };
+  const sw=$('#stageW'), sh=$('#stageH');
+  const apply=()=>{ setStage(+sw.value, +sh.value); commit(); render(); resetView(); };
+  if(sw) sw.onchange=apply; if(sh) sh.onchange=apply;
+}
+
+function wireScenePanel(t){
+  $('#sName').oninput=e=>{t.name=e.target.value; renderLists(); updateChip();};
+  $('#sName').onchange=()=>commit();
+  wireStageControls();
+  $('#sBrowse').onclick=()=>openFile(t,'scene');
+  const c=$('#sClearBg'); if(c)c.onclick=()=>{clearBg(t); commit(); render();};
+  const eb=$('#sEditBg'); if(eb)eb.onclick=()=>{state.selectedItem='bg'; render();};
+  document.querySelectorAll('.place-cell').forEach(el=>el.onclick=()=>placeInstance(t, elem(el.dataset.el)));
+  wireItemsList(t);
+}
+
+function wireBgPanel(t){
+  const ratio = t.bgNat ? (t.bgNat.w/t.bgNat.h) : ((t.bgRect&&t.bgRect.h)?t.bgRect.w/t.bgRect.h:16/9);
+  $('#bgBack').onclick=()=>{state.selectedItem=null; render();};
+  $('#bgLock').onclick=()=>{state.bgLock=!state.bgLock; renderRight(); renderStage();};
+  document.querySelectorAll('.bg-geo').forEach(inp=>{
+    inp.oninput=e=>{
+      const k=inp.dataset.k; let v=+e.target.value||0; const r=t.bgRect||(t.bgRect={x:0,y:0,w:STAGE_W,h:STAGE_H});
+      if(k==='w'){ r.w=Math.max(20,v); if(state.bgLock) r.h=Math.round(r.w/ratio); }
+      else if(k==='h'){ r.h=Math.max(20,v); if(state.bgLock) r.w=Math.round(r.h*ratio); }
+      else r[k]=v;
+      renderStage();
+    };
+    inp.onchange=()=>{commit(); renderRight();};
+  });
+  $('#bgFitW').onclick=()=>{ bgFit(t,'w'); commit(); render(); };
+  $('#bgFitH').onclick=()=>{ bgFit(t,'h'); commit(); render(); };
+  $('#bgFill').onclick=()=>{ bgFit(t,'fill'); commit(); render(); };
+  $('#bgOrig').onclick=()=>{ bgFit(t,'orig'); commit(); render(); };
+  $('#bgReplace').onclick=()=>openFile(t,'scene');
+  $('#bgRemove').onclick=()=>{clearBg(t); state.selectedItem=null; commit(); render();};
+}
+function bgFit(t,mode){
+  const nat=t.bgNat||{w:(t.bgRect?t.bgRect.w:STAGE_W),h:(t.bgRect?t.bgRect.h:STAGE_H)};
+  let w,h,x,y;
+  if(mode==='w'){ w=STAGE_W; h=Math.round(w*nat.h/nat.w); x=0; y=Math.round((STAGE_H-h)/2); }
+  else if(mode==='h'){ h=STAGE_H; w=Math.round(h*nat.w/nat.h); y=0; x=Math.round((STAGE_W-w)/2); }
+  else if(mode==='fill'){ const s=Math.max(STAGE_W/nat.w,STAGE_H/nat.h); w=Math.round(nat.w*s); h=Math.round(nat.h*s); x=Math.round((STAGE_W-w)/2); y=Math.round((STAGE_H-h)/2); }
+  else { w=nat.w; h=nat.h; x=Math.round((STAGE_W-w)/2); y=Math.round((STAGE_H-h)/2); }
+  t.bgRect={x,y,w,h};
+}
+function clearBg(t){ if(t.bg&&t.bg.startsWith('blob:'))URL.revokeObjectURL(t.bg); t.bg=null; t.bgRect=null; t.bgNat=null; }
+
+function wireElementPanel(t){
+  $('#eName').oninput=e=>{t.name=e.target.value; renderLists(); updateChip();};
+  $('#eName').onchange=()=>commit();
+  document.querySelector('#kindSeg').querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(t.kind===b.dataset.kind)return; t.kind=b.dataset.kind; commit(); render();
+  });
+  if(t.kind==='image'){
+    $('#eBrowse').onclick=()=>openFile(t,'element');
+    const c=$('#eClearBg'); if(c)c.onclick=()=>{if(t.bg&&t.bg.startsWith('blob:'))URL.revokeObjectURL(t.bg); t.bg=null; commit(); render();};
+  } else {
+    document.querySelectorAll('[data-fill]').forEach(s=>s.onclick=()=>{t.fill=s.dataset.fill; commit(); render();});
+    $('#eFillCustom').oninput=e=>{t.fill=e.target.value; renderLists(); renderStage(); document.querySelectorAll('[data-fill]').forEach(s=>s.classList.remove('on'));};
+    $('#eFillCustom').onchange=()=>commit();
+    $('#eLabel').oninput=e=>{t.label=e.target.value; renderStage(); renderLists();};
+    $('#eLabel').onchange=()=>commit();
+    $('#eLblColor').oninput=e=>{t.labelColor=e.target.value; renderStage();};
+    $('#eLblColor').onchange=()=>commit();
+    $('#eFont').oninput=e=>{t.fontSize=clamp(+e.target.value||12,6,200); renderStage();};
+    $('#eFont').onchange=()=>commit();
+  }
+  $('#eW').onchange=e=>{t.w=clamp(+e.target.value||40,8,3840); commit(); render();};
+  $('#eH').onchange=e=>{t.h=clamp(+e.target.value||40,8,2160); commit(); render();};
+  $('#eRad').oninput=e=>{t.radius=clamp(+e.target.value||0,0,400); renderStage(); renderLists();};
+  $('#eRad').onchange=()=>commit();
+  wireActionEditor(t,'el');
+  document.querySelectorAll('.place-cell').forEach(el=>el.onclick=()=>placeInstance(t, elem(el.dataset.el)));
+  wireItemsList(t);
+}
+
+function wireItemsList(t){
+  document.querySelectorAll('.item-jump').forEach(el=>el.onclick=ev=>{
+    if(ev.target.closest('.item-del'))return;
+    state.selectedItem=el.dataset.it; render();
+  });
+  document.querySelectorAll('.item-del').forEach(el=>el.onclick=ev=>{
+    ev.stopPropagation(); t.items=t.items.filter(x=>x.id!==el.dataset.it);
+    if(state.selectedItem===el.dataset.it)state.selectedItem=null; commit(); render();
+  });
+}
+
+function wireItemPanel(){
+  const t=curSurface(); const it=byId(t.items,state.selectedItem);
+  $('#itBack').onclick=()=>{state.selectedItem=null; render();};
+  $('#itDel').onclick=()=>{t.items=t.items.filter(x=>x.id!==it.id); state.selectedItem=null; commit(); render();};
+  const ed=$('#itEditEl'); if(ed)ed.onclick=()=>{state.editTarget={type:'element',id:it.elementId}; state.selectedItem=null; resetView(); render();};
+  document.querySelectorAll('.it-geo').forEach(inp=>{
+    inp.oninput=e=>{
+      const k=inp.dataset.k; const sz=surfaceSize(); let v=+e.target.value||0;
+      it[k]= k==='w'?clamp(v,8,sz.w): k==='h'?clamp(v,8,sz.h): k==='x'?clamp(v,-it.w/2,sz.w):clamp(v,-it.h/2,sz.h);
+      renderStage();
+    };
+    inp.onchange=()=>commit();
+  });
+  wireActionEditor(it,'item');
+  // popup position
+  const seg=$('#popPosSeg');
+  if(seg) seg.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    if(b.dataset.pc==='custom'){
+      it.popupCentered=false;
+      const e=elem(it.targetId);
+      if(it.popupX===undefined||it.popupX===null){ it.popupX=e?Math.round((STAGE_W-e.w)/2):200; it.popupY=e?Math.round((STAGE_H-e.h)/2):200; }
+    } else { it.popupCentered=true; }
+    commit(); render();
+  });
+  document.querySelectorAll('.pop-geo').forEach(inp=>{
+    inp.oninput=e=>{ it[inp.dataset.k]=+e.target.value||0; renderStage(); };
+    inp.onchange=()=>commit();
+  });
+}
+
+/* ---------- file load ---------- */
+function openFile(target, kind){ window.__pf={target,kind}; $('#fileInput').value=''; $('#fileInput').click(); }
+$('#fileInput').onchange=e=>{
+  const f=e.target.files[0]; if(!f)return;
+  const ctx=window.__pf||{target:curSurface(),kind:state.editTarget?.type};
+  applyImage(ctx.target, ctx.kind, f); window.__pf=null;
+};
+function applyImage(target, kind, file){
+  if(!target)return;
+  if(target.bg&&target.bg.startsWith('blob:'))URL.revokeObjectURL(target.bg);
+  const url=URL.createObjectURL(file);
+  target.bg=url;
+  const img=new Image();
+  img.onload=()=>{
+    const nw=img.naturalWidth||target.w||100, nh=img.naturalHeight||target.h||100;
+    if(kind==='element'){
+      target.kind='image';
+      let w=nw,h=nh; const m=Math.max(w,h); if(m>1200){const r=1200/m; w=Math.round(w*r); h=Math.round(h*r);}
+      target.w=w; target.h=h;
+    } else {
+      // scene background: fit to stage width keeping aspect ratio
+      target.bgNat={w:nw,h:nh};
+      const w=STAGE_W; const h=Math.round(w*nh/nw);
+      target.bgRect={x:0,y:Math.round((STAGE_H-h)/2),w,h};
+    }
+    commit(); render();
+  };
+  img.src=url;
+  render();
+}
+
+function placeInstance(surface, e){
+  if(!e)return;
+  const sz=surfaceSize();
+  const w=clamp(e.w,8,sz.w), h=clamp(e.h,8,sz.h);
+  const it={id:nid('it'), elementId:e.id, x:Math.round((sz.w-w)/2), y:Math.round((sz.h-h)/2), w, h, action:e.action, targetId:e.targetId, popupCentered:true};
+  surface.items.push(it); state.selectedItem=it.id; commit(); render();
+}
+
+/* ============================================================
+   LEFT LIST / TOOLBAR EVENTS
+   ============================================================ */
+$('#sceneList').onclick=$('#elemList').onclick=e=>{
+  const del=e.target.closest('.del-btn');
+  if(del){ deleteTarget(del.dataset.type, del.dataset.id); return; }
+  const row=e.target.closest('.list-row');
+  if(row){ state.editTarget={type:row.dataset.type,id:row.dataset.id}; state.selectedItem=null; resetView(); render(); }
+};
+function deleteTarget(type,id){
+  const arr=type==='scene'?state.scenes:state.elements;
+  const item=byId(arr,id); if(item&&item.bg&&item.bg.startsWith('blob:'))URL.revokeObjectURL(item.bg);
+  [...state.scenes,...state.elements].forEach(s=>{
+    s.items=s.items.filter(it=>it.elementId!==id);
+    s.items.forEach(it=>{if(it.targetId===id){it.targetId=null;it.action='none';}});
+    if(s.targetId===id){s.targetId=null;s.action='none';}
+  });
+  const idx=arr.findIndex(x=>x.id===id); arr.splice(idx,1);
+  if(state.editTarget&&state.editTarget.type===type&&state.editTarget.id===id){
+    state.editTarget = state.scenes[0]?{type:'scene',id:state.scenes[0].id}:(state.elements[0]?{type:'element',id:state.elements[0].id}:null);
+    state.selectedItem=null;
+  }
+  commit(); render();
+}
+$('#addScene').onclick=()=>{const s=makeScene(); state.editTarget={type:'scene',id:s.id}; state.selectedItem=null; commit(); resetView(); render();};
+$('#addBox').onclick=()=>{const e=makeBox(); state.editTarget={type:'element',id:e.id}; state.selectedItem=null; commit(); resetView(); render();};
+$('#addImage').onclick=()=>{const e=makeImageEl(); state.editTarget={type:'element',id:e.id}; state.selectedItem=null; commit(); resetView(); render();};
+
+$('#toolSelect').onclick=()=>setTool('select');
+$('#toolHotspot').onclick=()=>setTool('hotspot');
+function setTool(t){state.tool=t; $('#toolSelect').classList.toggle('active',t==='select'); $('#toolHotspot').classList.toggle('active',t==='hotspot'); $('#canvasWrap').style.cursor=t==='hotspot'?'crosshair':'default';}
+
+$('#undoBtn').onclick=undo; $('#redoBtn').onclick=redo;
+$('#saveBtn').onclick=saveProject;
+$('#openBtn').onclick=()=>{$('#projInput').value=''; $('#projInput').click();};
+
+/* ============================================================
+   ZOOM / PAN
+   ============================================================ */
+function applyTransform(){ $('#viewport').style.transform=`translate(${state.panX}px,${state.panY}px) scale(${state.zoom})`; $('#zoomLabel').textContent=Math.round(state.zoom*100)+'%'; }
+function setZoom(z,cx,cy){
+  const wrap=$('#canvasWrap').getBoundingClientRect();
+  cx=cx==null?wrap.width/2:cx; cy=cy==null?wrap.height/2:cy;
+  const nz=clamp(z,0.03,3), k=nz/state.zoom;
+  state.panX=cx-(cx-state.panX)*k; state.panY=cy-(cy-state.panY)*k; state.zoom=nz; applyTransform();
+}
+function resetView(){ requestAnimationFrame(()=>requestAnimationFrame(fitView)); }
+function fitView(){
+  const t=curSurface(); if(!t)return;
+  const sz=surfaceSize(); const wrap=$('#canvasWrap').getBoundingClientRect(); const pad=70;
+  const z=Math.min((wrap.width-pad*2)/sz.w,(wrap.height-pad*2)/sz.h);
+  state.zoom=clamp(z,0.03,3);
+  state.panX=(wrap.width-sz.w*state.zoom)/2; state.panY=(wrap.height-sz.h*state.zoom)/2; applyTransform();
+}
+$('#zoomIn').onclick=()=>setZoom(state.zoom*1.2);
+$('#zoomOut').onclick=()=>setZoom(state.zoom/1.2);
+$('#zoomFit').onclick=fitView;
+$('#canvasWrap').addEventListener('wheel',e=>{
+  e.preventDefault(); const r=$('#canvasWrap').getBoundingClientRect();
+  if(e.ctrlKey||e.metaKey) setZoom(state.zoom*(e.deltaY<0?1.1:0.9), e.clientX-r.left, e.clientY-r.top);
+  else { state.panX-=e.deltaX; state.panY-=e.deltaY; applyTransform(); }
+},{passive:false});
+
+let spaceDown=false, panning=false, panStart=null;
+window.addEventListener('keydown',e=>{
+  const mod=e.ctrlKey||e.metaKey;
+  if(mod && e.key.toLowerCase()==='s'){ e.preventDefault(); saveProject(); return; }
+  if(mod && e.key.toLowerCase()==='z' && !isTyping(e)){ e.preventDefault(); if(e.shiftKey)redo(); else undo(); return; }
+  if(mod && e.key.toLowerCase()==='y' && !isTyping(e)){ e.preventDefault(); redo(); return; }
+  if(e.code==='Space'&&!isTyping(e)){spaceDown=true; $('#canvasWrap').style.cursor='grab'; e.preventDefault();}
+  if(e.key==='v'&&!isTyping(e)&&!mod)setTool('select');
+  if(e.key==='h'&&!isTyping(e)&&!mod)setTool('hotspot');
+  if(e.key==='Escape'){ if(!$('#playRoot').classList.contains('hidden'))exitPlay(); else if(state.selectedItem){state.selectedItem=null;render();} }
+  if((e.key==='Delete'||e.key==='Backspace')&&state.selectedItem&&state.selectedItem!=='bg'&&!isTyping(e)){const t=curSurface();t.items=t.items.filter(x=>x.id!==state.selectedItem);state.selectedItem=null;commit();render();}
+});
+window.addEventListener('keyup',e=>{ if(e.code==='Space'){spaceDown=false; if(!panning)$('#canvasWrap').style.cursor=state.tool==='hotspot'?'crosshair':'default';}});
+function isTyping(e){const t=e.target.tagName; return t==='INPUT'||t==='SELECT'||t==='TEXTAREA';}
+$('#canvasWrap').addEventListener('mousedown',e=>{ if(spaceDown||e.button===1){panning=true; panStart={x:e.clientX-state.panX,y:e.clientY-state.panY}; $('#canvasWrap').style.cursor='grabbing'; e.preventDefault();} });
+window.addEventListener('mousemove',e=>{ if(panning){state.panX=e.clientX-panStart.x; state.panY=e.clientY-panStart.y; applyTransform();} });
+window.addEventListener('mouseup',()=>{ if(panning){panning=false; $('#canvasWrap').style.cursor=spaceDown?'grab':(state.tool==='hotspot'?'crosshair':'default');} });
+
+/* ============================================================
+   STAGE INTERACTION
+   ============================================================ */
+function stagePoint(e){ const st=$('#stage').getBoundingClientRect(); return {x:(e.clientX-st.left)/state.zoom, y:(e.clientY-st.top)/state.zoom}; }
+function updateBox(id,obj){ const el=document.querySelector(`.item-box[data-it="${id}"]`); if(!el)return; el.style.left=obj.x+'px';el.style.top=obj.y+'px';el.style.width=obj.w+'px';el.style.height=obj.h+'px'; }
+
+function wireStage(){
+  const stage=$('#stage'); if(!stage)return;
+  const t=curSurface(); const sz=surfaceSize(); const isEl=state.editTarget.type==='element';
+  const hasBg = isEl ? (t.kind==='image'?t.bg:true) : t.bg;
+
+  stage.addEventListener('mousedown',e=>{
+    if(spaceDown||panning)return;
+    const ghostEl=e.target.closest('.popup-ghost');
+    const itEl=e.target.closest('.item-box'); const handle=e.target.closest('.hs-handle');
+
+    // ---- drag popup-position ghost ----
+    if(ghostEl){ e.stopPropagation();
+      const it=byId(t.items,state.selectedItem); if(!it)return;
+      const ge=elem(it.targetId); const ew=ge?ge.w:200, eh=ge?ge.h:120;
+      const start=stagePoint(e), o={x:it.popupX||0,y:it.popupY||0}; let moved=false;
+      const mv=ev=>{const p=stagePoint(ev); moved=true;
+        it.popupX=clamp(o.x+(p.x-start.x), -ew+60, sz.w-60); it.popupY=clamp(o.y+(p.y-start.y), -eh+60, sz.h-60);
+        const g=document.querySelector('.popup-ghost'); if(g){g.style.left=it.popupX+'px';g.style.top=it.popupY+'px';}};
+      const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up); if(moved){commit();renderRight();}};
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); return; }
+
+    // ---- resize (item or bg) ----
+    if(handle&&itEl){ e.stopPropagation();
+      const id=itEl.dataset.it; const obj = id==='bg'? t.bgRect : byId(t.items,id);
+      state.selectedItem=id;
+      const lock = (id==='bg' && state.bgLock);
+      const ratio = (id==='bg' && t.bgNat) ? (t.bgNat.w/t.bgNat.h) : (obj.h?obj.w/obj.h:1);
+      const dir=handle.dataset.dir, start=stagePoint(e), o={x:obj.x,y:obj.y,w:obj.w,h:obj.h};
+      const mv=ev=>{const p=stagePoint(ev),dx=p.x-start.x,dy=p.y-start.y; let x=o.x,y=o.y,w=o.w,h=o.h;
+        if(lock){
+          let nw=o.w;
+          if(dir==='e'||dir==='ne'||dir==='se') nw=o.w+dx;
+          else if(dir==='w'||dir==='nw'||dir==='sw') nw=o.w-dx;
+          else if(dir==='s') nw=(o.h+dy)*ratio;
+          else if(dir==='n') nw=(o.h-dy)*ratio;
+          nw=Math.max(20,nw); let nh=nw/ratio;
+          x=o.x; y=o.y;
+          if(dir.includes('w')) x=o.x+(o.w-nw);
+          if(dir.includes('n')) y=o.y+(o.h-nh);
+          w=nw; h=nh;
+        } else {
+          if(dir.includes('e'))w=o.w+dx; if(dir.includes('s'))h=o.h+dy;
+          if(dir.includes('w')){w=o.w-dx;x=o.x+dx;} if(dir.includes('n')){h=o.h-dy;y=o.y+dy;}
+          if(w<8)w=8; if(h<8)h=8;
+        }
+        obj.x=x; obj.y=y; obj.w=w; obj.h=h; updateBox(id,obj);};
+      const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up); commit(); renderRight();};
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); return; }
+
+    // ---- move / select (item or bg) ----
+    if(itEl&&state.tool==='select'){ e.stopPropagation();
+      const id=itEl.dataset.it; const obj = id==='bg'? t.bgRect : byId(t.items,id);
+      const reselect=state.selectedItem!==id; state.selectedItem=id; if(reselect)render();
+      const start=stagePoint(e), o={x:obj.x,y:obj.y}; let moved=false;
+      const mv=ev=>{const p=stagePoint(ev); moved=true; obj.x=o.x+(p.x-start.x); obj.y=o.y+(p.y-start.y); updateBox(id,obj);};
+      const up=()=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up); if(moved){commit();renderRight();}};
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); return; }
+
+    // ---- draw hotspot ----
+    if(state.tool==='hotspot'){ e.preventDefault();
+      const start=stagePoint(e);
+      const ghost=document.createElement('div'); ghost.className='item-box item-hot sel';
+      ghost.style.left=start.x+'px'; ghost.style.top=start.y+'px'; ghost.style.width='0px'; ghost.style.height='0px'; ghost.style.zIndex='9';
+      stage.appendChild(ghost);
+      const mv=ev=>{const p=stagePoint(ev); const x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);
+        ghost.style.left=x+'px';ghost.style.top=y+'px';ghost.style.width=w+'px';ghost.style.height=h+'px';};
+      const up=ev=>{document.removeEventListener('mousemove',mv);document.removeEventListener('mouseup',up);
+        const p=stagePoint(ev); let x=Math.min(start.x,p.x),y=Math.min(start.y,p.y),w=Math.abs(p.x-start.x),h=Math.abs(p.y-start.y);
+        ghost.remove();
+        if(w<12||h<12){ if(!hasBg&&isEl&&t.kind==='image'){openFile(t,'element');} else if(!hasBg&&!isEl){openFile(t,'scene');} else {state.selectedItem=null;render();} setTool('select'); return; }
+        const it={id:nid('it'), elementId:null, x:Math.round(x),y:Math.round(y),w:Math.round(w),h:Math.round(h), action:'scene', targetId:null, popupCentered:true};
+        t.items.push(it); state.selectedItem=it.id; setTool('select'); commit(); render();};
+      document.addEventListener('mousemove',mv); document.addEventListener('mouseup',up); return; }
+
+    // ---- empty click ----
+    if(!hasBg && !isEl){ openFile(t,'scene'); return; }
+    if(!hasBg && isEl && t.kind==='image'){ openFile(t,'element'); return; }
+    if(state.selectedItem){ state.selectedItem=null; render(); }
+  });
+}
+
+/* ============================================================
+   DRAG & DROP image onto canvas
+   ============================================================ */
+const wrap=$('#canvasWrap'), dz=$('#dropOverlay');
+['dragenter','dragover'].forEach(ev=>wrap.addEventListener(ev,e=>{e.preventDefault(); if([...e.dataTransfer.types].includes('Files'))dz.style.display='flex';}));
+['dragleave','drop'].forEach(ev=>wrap.addEventListener(ev,e=>{e.preventDefault(); if(ev==='drop'||!wrap.contains(e.relatedTarget))dz.style.display='none';}));
+wrap.addEventListener('drop',e=>{
+  e.preventDefault(); dz.style.display='none';
+  const f=[...e.dataTransfer.files].find(f=>f.type.startsWith('image/')); if(!f)return;
+  const t=curSurface(); if(!t)return;
+  applyImage(t, state.editTarget.type, f);
+});
+
+/* ============================================================
+   PLAY MODE
+   ============================================================ */
+let playSceneId=null, playStack=[];
+$('#playBtn').onclick=enterPlay; $('#playExit').onclick=exitPlay;
+$('#playHome').onclick=()=>{playSceneId=state.scenes[0]?.id; playStack=[]; renderPlay();};
+function enterPlay(){ if(!state.scenes.length){alert('씬을 먼저 추가하세요.');return;} playSceneId=state.scenes[0].id; playStack=[]; $('#playRoot').classList.remove('hidden'); renderPlay(); window.addEventListener('resize',renderPlay); }
+function exitPlay(){ $('#playRoot').classList.add('hidden'); window.removeEventListener('resize',renderPlay); }
+function playScale(){ return Math.min(window.innerWidth/STAGE_W, window.innerHeight/STAGE_H); }
+
+function playSceneBg(scene){
+  if(scene.bg){ const r=scene.bgRect||{x:0,y:0,w:STAGE_W,h:STAGE_H};
+    return `<img src="${scene.bg}" style="position:absolute;left:${r.x}px;top:${r.y}px;width:${r.w}px;height:${r.h}px;object-fit:fill"/>`; }
+  return `<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#555;font-size:40px"><i class="fa-regular fa-image"></i></div>`;
+}
+function popInner(e){
+  if(e.kind==='image') return e.bg?`<img src="${e.bg}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"/>`:`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#555"><i class="fa-regular fa-image fa-2x"></i></div>`;
+  return `<div style="position:absolute;inset:0;background:${e.fill==='transparent'?'#16161a':e.fill}"></div>${e.label?`<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:${e.labelColor};font-size:${e.fontSize}px;font-weight:600">${escapeHtml(e.label)}</div>`:''}`;
+}
+function playItem(it){
+  const e=it.elementId?elem(it.elementId):null;
+  const linked = it.action!=='none'&&it.targetId;
+  const vis = e?`<div style="position:absolute;inset:0;pointer-events:none">${itemVisualInner(e)}</div>`:'';
+  const pop = it.action==='popup'?` data-pc="${it.popupCentered===false?'0':'1'}" data-px="${Math.round(it.popupX||0)}" data-py="${Math.round(it.popupY||0)}"`:'';
+  const cls='play-item '+(e?'linked ':'')+(e?'':'play-hot');
+  return `<div class="${cls}" data-a="${it.action}" data-t="${it.targetId||''}"${pop} style="left:${it.x}px;top:${it.y}px;width:${it.w}px;height:${it.h}px;${e?'':'background:transparent;'}${linked?'':'cursor:default;'}">${vis}</div>`;
+}
+function renderPlay(){
+  const scene=byId(state.scenes,playSceneId); if(!scene){exitPlay();return;}
+  const sc=playScale(); const root=$('#playStageWrap');
+  let inner = playSceneBg(scene) + scene.items.map(playItem).join('');
+  playStack.forEach((p,i)=>{
+    const e=elem(p.eid); if(!e)return;
+    inner += `<div class="play-dim" data-dim="${i}" style="position:absolute;inset:0;background:rgba(0,0,0,${0.45+i*0.06})"></div>`;
+    inner += `<div class="play-pop fade-in" data-pbox="${i}" style="position:absolute;left:${p.x}px;top:${p.y}px;width:${e.w}px;height:${e.h}px;border-radius:${e.radius||10}px;overflow:hidden;background:#16161a;box-shadow:0 30px 80px rgba(0,0,0,.6)">${popInner(e)}${e.items.map(playItem).join('')}</div>`;
+  });
+  root.innerHTML=`<div id="playStage" style="position:relative;flex:none;width:${STAGE_W}px;height:${STAGE_H}px;transform:scale(${sc});transform-origin:center;background:#000;overflow:hidden;box-shadow:0 0 60px rgba(0,0,0,.7)">${inner}</div>`;
+  root.querySelectorAll('.play-item').forEach(el=>el.onclick=ev=>{ev.stopPropagation(); fireAction(el);});
+  root.querySelectorAll('.play-dim').forEach(d=>d.addEventListener('mousedown',ev=>{ if(ev.target.closest('.play-pop'))return; playStack.pop(); renderPlay(); }));
+}
+function fireAction(el){
+  const a=el.dataset.a, t=el.dataset.t;
+  if(a==='none'||!t)return;
+  if(a==='popup'){ const e=elem(t); if(!e)return;
+    let x,y;
+    if(el.dataset.pc==='0'){ x=+el.dataset.px||0; y=+el.dataset.py||0; }
+    else { x=Math.round((STAGE_W-e.w)/2); y=Math.round((STAGE_H-e.h)/2); }
+    playStack.push({eid:t,x,y}); renderPlay();
+  } else { if(byId(state.scenes,t)){playSceneId=t; playStack=[]; renderPlay();} }
+}
+
+/* ============================================================
+   SAVE / LOAD PROJECT  (images embedded as data URLs)
+   ============================================================ */
+function blobToDataURL(url){ return fetch(url).then(r=>r.blob()).then(b=>new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(b);})); }
+function dataURLtoBlobURL(d){ return fetch(d).then(r=>r.blob()).then(b=>URL.createObjectURL(b)); }
+async function saveProject(){
+  try{
+    const conv=async u=> u? await blobToDataURL(u) : null;
+    const data={version:2, stage:state.stage, uid, scenes:[], elements:[]};
+    for(const s of state.scenes) data.scenes.push({...s, bg: await conv(s.bg)});
+    for(const e of state.elements) data.elements.push({...e, bg: await conv(e.bg)});
+    const blob=new Blob([JSON.stringify(data)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='prototype.vrproto.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }catch(err){ alert('저장 중 오류가 발생했습니다.'); }
+}
+$('#projInput').onchange=async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  try{ const data=JSON.parse(await f.text()); await loadProject(data); }
+  catch(err){ alert('프로젝트 파일을 불러올 수 없습니다.'); }
+};
+async function loadProject(data){
+  [...state.scenes,...state.elements].forEach(o=>{ if(o.bg&&o.bg.startsWith&&o.bg.startsWith('blob:'))URL.revokeObjectURL(o.bg); });
+  state.stage=data.stage||{w:1920,h:1080}; setStage(state.stage.w,state.stage.h);
+  uid = Math.max(uid, data.uid||1);
+  const conv=async d=> d? (typeof d==='string'&&d.startsWith('data:')? await dataURLtoBlobURL(d) : d) : null;
+  state.scenes=[]; for(const s of (data.scenes||[])) state.scenes.push({...s, bg: await conv(s.bg)});
+  state.elements=[]; for(const el of (data.elements||[])) state.elements.push({...el, bg: await conv(el.bg)});
+  state.editTarget = state.scenes[0]?{type:'scene',id:state.scenes[0].id}:(state.elements[0]?{type:'element',id:state.elements[0].id}:null);
+  state.selectedItem=null;
+  undoStack=[]; redoStack=[]; lastSnap=snap(); updateHistButtons();
+  render(); resetView();
+}
+
+/* ============================================================
+   EXPORT PNG (native canvas)
+   ============================================================ */
+$('#exportBtn').onclick=async()=>{
+  const t=curSurface(); if(!t)return;
+  const isEl=state.editTarget.type==='element'; const W=isEl?t.w:STAGE_W, H=isEl?t.h:STAGE_H;
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H; const ctx=cv.getContext('2d');
+  if(isEl&&t.kind==='box'){ if(t.fill!=='transparent'){ctx.fillStyle=t.fill; rr(ctx,0,0,W,H,t.radius||0); ctx.fill();} }
+  else { ctx.fillStyle=isEl?'#16161a':'#0e0e10'; ctx.fillRect(0,0,W,H); }
+  const bg=isEl?(t.kind==='image'?t.bg:null):t.bg;
+  if(bg){ try{const img=await loadImg(bg);
+    if(isEl) drawCover(ctx,img,W,H);
+    else { const r=t.bgRect||{x:0,y:0,w:W,h:H}; ctx.drawImage(img,r.x,r.y,r.w,r.h); }
+  }catch(e){} }
+  if(isEl&&t.kind==='box'&&t.label){ ctx.fillStyle=t.labelColor; ctx.font=`600 ${t.fontSize}px Poppins,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(t.label,W/2,H/2); ctx.textAlign='left'; ctx.textBaseline='alphabetic'; }
+  for(let i=0;i<t.items.length;i++){ const it=t.items[i]; const e=it.elementId?elem(it.elementId):null;
+    if(e&&e.kind==='image'&&e.bg){ try{const img=await loadImg(e.bg); ctx.save(); rr(ctx,it.x,it.y,it.w,it.h,e.radius||0); ctx.clip(); const r=Math.max(it.w/img.width,it.h/img.height),w=img.width*r,h=img.height*r; ctx.drawImage(img,it.x+(it.w-w)/2,it.y+(it.h-h)/2,w,h); ctx.restore();}catch(e2){} }
+    else if(e&&e.kind==='box'){ if(e.fill!=='transparent'){ctx.fillStyle=e.fill; rr(ctx,it.x,it.y,it.w,it.h,e.radius||0); ctx.fill();} if(e.label){ctx.fillStyle=e.labelColor; ctx.font=`600 ${e.fontSize}px Poppins,sans-serif`; ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.fillText(e.label,it.x+it.w/2,it.y+it.h/2); ctx.textAlign='left'; ctx.textBaseline='alphabetic';} }
+    else { ctx.fillStyle='rgba(13,153,255,.14)'; ctx.fillRect(it.x,it.y,it.w,it.h); ctx.strokeStyle='rgba(13,153,255,.85)'; ctx.lineWidth=2; ctx.setLineDash([8,5]); ctx.strokeRect(it.x,it.y,it.w,it.h); ctx.setLineDash([]); }
+    if(it.action!=='none'){ const tgt=it.targetId?nameOf(it.targetId):'미연결'; const label=`${i+1}. ${it.action==='popup'?'팝업':'씬'} → ${tgt}`;
+      ctx.font='600 20px Poppins,sans-serif'; const tw=ctx.measureText(label).width; const ly=Math.max(it.y-28,4);
+      ctx.fillStyle='#0d99ff'; rr(ctx,it.x,ly,tw+20,26,5); ctx.fill(); ctx.fillStyle='#fff'; ctx.fillText(label,it.x+10,ly+18); }
+  }
+  cv.toBlob(b=>{const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=`${(t.name||'export').replace(/[^\w가-힣\- ]/g,'')||'export'}.png`; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),1000);},'image/png');
+};
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
+function drawCover(ctx,img,W,H){const r=Math.max(W/img.width,H/img.height),w=img.width*r,h=img.height*r; ctx.drawImage(img,(W-w)/2,(H-h)/2,w,h);}
+function rr(ctx,x,y,w,h,r){r=Math.min(r,w/2,h/2);ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+/* ============================================================
+   INIT
+   ============================================================ */
+seed(); render(); resetView();
+lastSnap=snap(); updateHistButtons();
+window.addEventListener('load',()=>setTimeout(fitView,60));
+</script>
+</body>
+</html>
